@@ -116,7 +116,7 @@ function applyTheme() {
   const resolved = resolvedAppearance();
   document.body.dataset.appearance = resolved;
   const meta = $('themeColorMeta');
-  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0c0e13' : '#eef1f6');
+  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0c0e13' : '#dfe5ef');
   document.querySelectorAll('.theme-choice').forEach(b => b.classList.toggle('active', b.dataset.themeChoice === document.body.dataset.theme));
   document.querySelectorAll('[data-appearance-choice]').forEach(b => b.classList.toggle('active', b.dataset.appearanceChoice === (data.appearance || 'auto')));
 }
@@ -185,9 +185,10 @@ function categoryMeta(category = '') {
   };
 }
 
-function categoryIconHtml(category, small = false) {
+function categoryIconHtml(category, small = false, withDot = false) {
   const { color, svg } = categoryMeta(category);
-  return `<span class="category-icon${small ? ' sm' : ''}" style="--cat-color:${color}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${svg}</svg></span>`;
+  const cls = `category-icon${small ? ' sm' : ''}${withDot ? ' with-dot' : ''}`;
+  return `<span class="${cls}" style="--cat-color:${color}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${svg}</svg></span>`;
 }
 
 function shortYen(value) {
@@ -812,7 +813,7 @@ function renderAnalysis() {
       const { color } = categoryMeta(name);
       return `<article>
         <div class="analysis-row-left">
-          ${categoryIconHtml(name, true)}
+          ${categoryIconHtml(name, true, true)}
           <div class="analysis-row-meta">
             <div class="analysis-row-top">
               <strong>${escapeHtml(name)}</strong>
