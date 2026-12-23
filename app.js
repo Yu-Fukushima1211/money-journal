@@ -556,6 +556,22 @@ function monthAfterStart(month) {
   return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-01`;
 }
 
+function prevMonthOf(month) {
+  const [year, number] = month.split('-').map(Number);
+  const prev = new Date(year, number - 2, 1);
+  return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function daysRemainingInMonth(month) {
+  const [year, number] = month.split('-').map(Number);
+  const lastDay = new Date(year, number, 0).getDate();
+  const todayMonth = monthValue();
+  if (month < todayMonth) return 0;
+  if (month > todayMonth) return lastDay;
+  const todayDay = Number(dateValue().slice(8, 10));
+  return Math.max(1, lastDay - todayDay + 1);
+}
+
 function renderAnalysis() {
   const current = currentMonth();
   const budgetMonths = Object.keys(data.budgets || {}).filter(m => amountOf(data.budgets[m]) > 0);
@@ -576,8 +592,17 @@ function renderAnalysis() {
   }).join('');
   $('analysisExpense').textContent = yen(expense);
   $('analysisBudget').textContent = budget
-    ? `予算 ${yen(budget)} · ${expense > budget ? yen(expense - budget) + ' オーバー' : '残り ' + yen(budget - expense)}`
+    ? `予算 ${yen(budget)}（${Math.round(expense / budget * 100)}%）· ${expense > budget ? yen(expense - budget) + ' オーバー' : '残り ' + yen(budget - expense)}`
     : (analysisMonth >= monthValue() ? '予算を設定すると比較できます' : 'この月の予算記録はありません');
+  const prevStats = monthStats(prevMonthOf(analysisMonth));
+  const compareEl = $('analysisCompare');
+  if (prevStats.expense > 0) {
+    const diff = expense - prevStats.expense;
+    compareEl.hidden = false;
+    compareEl.textContent = `先月（${yen(prevStats.expense)}）比：${diff === 0 ? '±¥0' : (diff > 0 ? '+' : '−') + yen(Math.abs(diff))}`;
+  } else {
+    compareEl.hidden = true;
+  }
   $('analysisBudgetProgress').style.width = budget ? `${Math.min(100, expense / budget * 100)}%` : '0%';
   $('analysisTotal').textContent = expense ? `合計 ${yen(expense)}` : '—';
   $('categoryAnalysis').innerHTML = entries.length
@@ -660,9 +685,19 @@ function render() {
   const budget = budgetFor(month);
   $('budgetCardTitle').textContent = month === monthValue() ? '今月の予算' : `${Number(month.split('-')[1])}月の予算`;
   $('budgetValue').textContent = budget ? `${yen(expense)} / ${yen(budget)}` : '未設定';
-  $('budgetNote').textContent = budget
-    ? (budget - expense >= 0 ? `残り ${yen(budget - expense)}` : `${yen(expense - budget)} オーバー`)
-    : '支出の上限を決めましょう';
+  if (budget) {
+    const rem = budget - expense;
+    if (rem >= 0) {
+      const remDays = month === monthValue() ? daysRemainingInMonth(month) : 0;
+      $('budgetNote').textContent = remDays > 0
+        ? `残り ${yen(rem)} · 1日 ${yen(Math.floor(rem / remDays))}`
+        : `残り ${yen(rem)}`;
+    } else {
+      $('budgetNote').textContent = `${yen(-rem)} オーバー`;
+    }
+  } else {
+    $('budgetNote').textContent = '支出の上限を決めましょう';
+  }
 
   const stats = assetStats();
   const { spendTotal } = reserveSummary();
@@ -1117,7 +1152,259 @@ $('assetRangeControl').onclick = e => {
   renderAssetTrend();
 };
 
-$('editBudget').onclick = $('editAssets').onclick = $('setupAssets').onclick = $('reserveSetupAssets').onclick = () => {
+let budgetGuideMonth = '';
+let budgetGuideCtx = null;
+
+function budgetGuideContext(targetMonth) {
+  const allPastMonths = [...new Set(
+    data.transactions
+      .map(t => String(t.date || '').slice(0, 7))
+      .filter(m => m && m < targetMonth)
+  )].sort().reverse().slice(0, 3);
+
+  const pastStats = allPastMonths.map(m => ({ month: m, ...monthStats(m) }));
+  const expMonths = pastStats.filter(s => s.expense > 0);
+  const incMonths = pastStats.filter(s => s.income > 0);
+
+  const avgExpense = expMonths.length
+    ? Math.round(expMonths.reduce((s, x) => s + x.expense, 0) / expMonths.length)
+    : 0;
+  const avgIncome = incMonths.length
+    ? Math.round(incMonths.reduce((s, x) => s + x.income, 0) / incMonths.length)
+    : 0;
+  const minIncome = incMonths.length ? Math.min(...incMonths.map(x => x.income)) : 0;
+  const maxIncome = incMonths.length ? Math.max(...incMonths.map(x => x.income)) : 0;
+
+  const currentStats = monthStats(targetMonth);
+
+  let fixedMonthlyTotal = 0;
+  let fixedAlwaysTotal = 0;
+  data.goals.forEach(g => {
+    if (g.spentTransactionId || g.fundingMode !== 'fixed') return;
+    const monthly = Math.max(0, amountOf(g.monthlyAmount));
+    if (!monthly) return;
+    const target = goalTarget(g);
+    if (amountOf(g.initialAmount) >= target) return;
+    if (!isGoalActiveInMonth(g, targetMonth, data.transactions)) return;
+    fixedMonthlyTotal += monthly;
+    if (g.fixedPolicy === 'always') fixedAlwaysTotal += monthly;
+  });
+
+  return {
+    targetMonth,
+    expMonthCount: expMonths.length,
+    incMonthCount: incMonths.length,
+    avgExpense,
+    avgIncome,
+    minIncome,
+    maxIncome,
+    currentIncome: currentStats.income,
+    currentExpense: currentStats.expense,
+    fixedMonthlyTotal,
+    fixedAlwaysTotal
+  };
+}
+
+function setBudgetGuideOpen(open) {
+  $('budgetGuidePanel').hidden = !open;
+  $('budgetGuideToggle').setAttribute('aria-expanded', String(open));
+  $('budgetGuideArrow').textContent = open ? '▴' : '▾';
+}
+
+function renderBudgetFeedback() {
+  const ctx = budgetGuideCtx;
+  if (!ctx) return;
+  const raw = $('monthlyBudgetInput').value.trim();
+  const val = raw === '' ? 0 : Math.max(0, amountOf(raw));
+
+  document.querySelectorAll('#budgetPresets .budget-preset').forEach(btn => {
+    btn.classList.toggle('active', val > 0 && Number(btn.dataset.budgetAmount) === val);
+  });
+
+  const feedbackEl = $('budgetFeedback');
+  if (!val) {
+    const hasHints = ctx.avgExpense > 0 || ctx.avgIncome > 0 || ctx.currentIncome > 0 || ctx.fixedMonthlyTotal > 0;
+    feedbackEl.innerHTML = hasHints
+      ? '<p class="info">上の目安をタップするか、金額を入力すると現実味をチェックします。</p>'
+      : '';
+    return;
+  }
+
+  const lines = [];
+
+  if (ctx.currentExpense > 0 && val < ctx.currentExpense) {
+    lines.push({
+      tone: 'danger',
+      text: `この月はすでに ${yen(ctx.currentExpense)} 支出しています（予算より ${yen(ctx.currentExpense - val)} オーバー）。`
+    });
+  }
+
+  if (ctx.avgExpense > 0) {
+    const ratio = val / ctx.avgExpense;
+    if (ratio < 0.8) {
+      lines.push({
+        tone: 'warn',
+        text: `過去平均支出（${yen(ctx.avgExpense)}）より ${yen(ctx.avgExpense - val)} 少なめです（かなり引き締めペース）。`
+      });
+    } else if (ratio <= 0.98) {
+      lines.push({
+        tone: 'ok',
+        text: `過去平均支出（${yen(ctx.avgExpense)}）より ${yen(ctx.avgExpense - val)} 節約する現実的な目標です。`
+      });
+    } else if (ratio <= 1.1) {
+      lines.push({
+        tone: 'ok',
+        text: `過去平均支出（${yen(ctx.avgExpense)}）とほぼ同じ無理のないペースです。`
+      });
+    } else {
+      lines.push({
+        tone: 'info',
+        text: `過去平均支出（${yen(ctx.avgExpense)}）より ${yen(val - ctx.avgExpense)} ゆとりがあります。`
+      });
+    }
+  }
+
+  const needed = val + ctx.fixedMonthlyTotal;
+  const fixedNote = ctx.fixedMonthlyTotal > 0 ? `定額積立 ${yen(ctx.fixedMonthlyTotal)} を含めて` : '';
+
+  if (ctx.currentIncome > 0) {
+    const diff = ctx.currentIncome - needed;
+    if (diff >= 0) {
+      lines.push({
+        tone: 'ok',
+        text: `今月の収入（${yen(ctx.currentIncome)}）から${fixedNote}も ${yen(diff)} の余力があります。`
+      });
+    } else {
+      lines.push({
+        tone: 'danger',
+        text: `今月の収入（${yen(ctx.currentIncome)}）に対して${ctx.fixedMonthlyTotal ? `予算＋定額積立（${yen(needed)}）が` : '予算が'} ${yen(-diff)} オーバー見込みです。`
+      });
+    }
+  } else if (ctx.minIncome > 0) {
+    if (needed <= ctx.minIncome) {
+      lines.push({
+        tone: 'ok',
+        text: `収入がいちばん少ない月（${yen(ctx.minIncome)}）でも${fixedNote}収まる安心ラインです。`
+      });
+    } else if (needed <= ctx.avgIncome) {
+      lines.push({
+        tone: 'warn',
+        text: `平均収入（${yen(ctx.avgIncome)}）なら収まりますが、最小収入の月（${yen(ctx.minIncome)}）は ${yen(needed - ctx.minIncome)} 不足する可能性があります。`
+      });
+    } else {
+      lines.push({
+        tone: 'danger',
+        text: `平均収入（${yen(ctx.avgIncome)}）に対して${ctx.fixedMonthlyTotal ? `予算＋定額積立（${yen(needed)}）が` : '予算が'} ${yen(needed - ctx.avgIncome)} オーバー見込みです。`
+      });
+    }
+  } else if (ctx.fixedMonthlyTotal > 0) {
+    lines.push({
+      tone: 'info',
+      text: `この月の目標定額積立は合計 ${yen(ctx.fixedMonthlyTotal)} です。`
+    });
+  }
+
+  const remDays = daysRemainingInMonth(ctx.targetMonth);
+  if (remDays > 0) {
+    if (ctx.targetMonth === monthValue()) {
+      const rem = val - ctx.currentExpense;
+      if (rem >= 0) {
+        lines.push({
+          tone: 'info',
+          text: `残り${remDays}日：1日あたり約 ${yen(Math.floor(rem / remDays))} ペースで使えます。`
+        });
+      }
+    } else {
+      lines.push({
+        tone: 'info',
+        text: `1日あたり約 ${yen(Math.floor(val / remDays))} ペースの予算です。`
+      });
+    }
+  }
+
+  feedbackEl.innerHTML = lines.map(l => `<p class="${l.tone}">${escapeHtml(l.text)}</p>`).join('');
+}
+
+function renderBudgetGuide(targetMonth) {
+  budgetGuideMonth = targetMonth;
+  const ctx = budgetGuideContext(targetMonth);
+  budgetGuideCtx = ctx;
+
+  const statItems = [];
+  if (ctx.incMonthCount > 0) {
+    statItems.push({
+      label: ctx.incMonthCount > 1 ? `直近${ctx.incMonthCount}か月収入（平均 / 最小）` : '直近の月収入',
+      value: ctx.incMonthCount > 1 && ctx.minIncome !== ctx.avgIncome
+        ? `${yen(ctx.avgIncome)} / 最小 ${yen(ctx.minIncome)}`
+        : yen(ctx.avgIncome)
+    });
+  }
+  if (ctx.currentIncome > 0) {
+    statItems.push({
+      label: `${formatMonth(targetMonth)}の収入`,
+      value: yen(ctx.currentIncome)
+    });
+  }
+  if (ctx.expMonthCount > 0) {
+    statItems.push({
+      label: ctx.expMonthCount > 1 ? `直近${ctx.expMonthCount}か月の平均支出` : '直近の月支出',
+      value: yen(ctx.avgExpense)
+    });
+  }
+  if (ctx.fixedMonthlyTotal > 0) {
+    statItems.push({
+      label: '目標の毎月定額合計',
+      value: `${yen(ctx.fixedMonthlyTotal)}${ctx.fixedAlwaysTotal > 0 ? `（先取り ${yen(ctx.fixedAlwaysTotal)}）` : ''}`
+    });
+  }
+
+  const statsEl = $('budgetGuideStats');
+  statsEl.innerHTML = statItems.map(item => `<div class="budget-guide-stat"><span>${escapeHtml(item.label)}</span><b>${escapeHtml(item.value)}</b></div>`).join('');
+  statsEl.hidden = statItems.length === 0;
+
+  const presets = [];
+  if (ctx.minIncome > 0) {
+    const amt = Math.max(0, ctx.minIncome - ctx.fixedMonthlyTotal);
+    presets.push({
+      label: '堅実（最小収入基準）',
+      amount: amt,
+      note: ctx.fixedMonthlyTotal ? `最小収入 − 定額積立` : '収入が少ない月でも安心'
+    });
+  }
+  if (ctx.avgIncome > 0 && ctx.avgIncome !== ctx.minIncome) {
+    const amt = Math.max(0, ctx.avgIncome - ctx.fixedMonthlyTotal);
+    presets.push({
+      label: '標準（平均収入基準）',
+      amount: amt,
+      note: ctx.fixedMonthlyTotal ? `平均収入 − 定額積立` : `直近${ctx.incMonthCount}か月の平均収入`
+    });
+  }
+  if (ctx.currentIncome > 0) {
+    const amt = Math.max(0, ctx.currentIncome - ctx.fixedMonthlyTotal);
+    presets.push({
+      label: '今月の収入基準',
+      amount: amt,
+      note: ctx.fixedMonthlyTotal ? `今月収入 − 定額積立` : '入力済みの収入に合わせる'
+    });
+  }
+  if (ctx.avgExpense > 0) {
+    presets.push({
+      label: '過去平均支出',
+      amount: ctx.avgExpense,
+      note: `直近${ctx.expMonthCount}か月の実績ペース`
+    });
+  }
+
+  $('budgetPresetsTitle').hidden = presets.length === 0;
+  $('budgetPresets').innerHTML = presets.map(p => `<button type="button" class="budget-preset" data-budget-amount="${p.amount}"><span>${escapeHtml(p.label)}</span><b>${yen(p.amount)}</b><small>${escapeHtml(p.note)}</small></button>`).join('');
+
+  const isEmpty = statItems.length === 0 && presets.length === 0;
+  $('budgetGuideEmpty').hidden = !isEmpty;
+
+  renderBudgetFeedback();
+}
+
+function openMoneyDialog(openGuide = true) {
   const targetMonth = currentMonth();
   $('budgetMonthLabel').textContent = `${formatMonth(targetMonth)}の支出予算`;
   const currentBudget = budgetFor(targetMonth);
@@ -1125,7 +1412,20 @@ $('editBudget').onclick = $('editAssets').onclick = $('setupAssets').onclick = $
   $('assetTotalInput').value = data.assets?.total || '';
   $('assetAsOfInput').value = data.assets?.asOf || dateValue();
   $('assetStartInput').value = data.assets?.startDate || `${targetMonth}-01`;
+  renderBudgetGuide(targetMonth);
+  setBudgetGuideOpen(openGuide);
   $('moneyDialog').showModal();
+}
+
+$('editBudget').onclick = () => openMoneyDialog(true);
+$('editAssets').onclick = $('setupAssets').onclick = $('reserveSetupAssets').onclick = () => openMoneyDialog(false);
+$('budgetGuideToggle').onclick = () => setBudgetGuideOpen($('budgetGuidePanel').hidden);
+$('monthlyBudgetInput').addEventListener('input', renderBudgetFeedback);
+$('budgetPresets').onclick = e => {
+  const btn = e.target.closest('.budget-preset');
+  if (!btn) return;
+  $('monthlyBudgetInput').value = btn.dataset.budgetAmount;
+  renderBudgetFeedback();
 };
 
 $('moneyForm').addEventListener('submit', e => {
