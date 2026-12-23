@@ -129,7 +129,7 @@ if (colorSchemeQuery) {
 
 const themePicker = document.createElement('div');
 themePicker.className = 'theme-picker';
-themePicker.innerHTML = '<p>アクセントカラー</p><div class="theme-options"><button class="theme-choice" data-theme-choice="blue" aria-label="ブルー"></button><button class="theme-choice" data-theme-choice="green" aria-label="グリーン"></button><button class="theme-choice" data-theme-choice="purple" aria-label="パープル"></button><button class="theme-choice" data-theme-choice="orange" aria-label="オレンジ"></button></div>';
+themePicker.innerHTML = '<p>アクセントカラー</p><div class="theme-options"><button type="button" class="theme-choice" data-theme-choice="blue" aria-label="ブルー"></button><button type="button" class="theme-choice" data-theme-choice="indigo" aria-label="インディゴ"></button><button type="button" class="theme-choice" data-theme-choice="teal" aria-label="ティール"></button><button type="button" class="theme-choice" data-theme-choice="green" aria-label="グリーン"></button><button type="button" class="theme-choice" data-theme-choice="orange" aria-label="オレンジ"></button><button type="button" class="theme-choice" data-theme-choice="red" aria-label="レッド"></button><button type="button" class="theme-choice" data-theme-choice="pink" aria-label="ローズピンク"></button><button type="button" class="theme-choice" data-theme-choice="purple" aria-label="パープル"></button><button type="button" class="theme-choice" data-theme-choice="graphite" aria-label="グラファイト"></button></div>';
 $('settingsDialog').querySelector('.settings-note').after(themePicker);
 themePicker.onclick = e => {
   const choice = e.target.closest('.theme-choice');

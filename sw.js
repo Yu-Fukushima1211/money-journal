@@ -1,5 +1,5 @@
-const CACHE = 'money-journal-v33';
-const ASSETS = ['./', './index.html', './styles.css?v=33', './app.js?v=33', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'money-journal-v34';
+const ASSETS = ['./', './index.html', './styles.css?v=34', './app.js?v=34', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting())
 ));

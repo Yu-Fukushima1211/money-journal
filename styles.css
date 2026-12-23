@@ -48,9 +48,25 @@
 }
 
 body[data-theme="blue"] { --tint: #007aff; --tint-rgb: 0, 122, 255; }
+body[data-theme="indigo"] { --tint: #4353d6; --tint-rgb: 67, 83, 214; }
+body[data-theme="teal"] { --tint: #0d9488; --tint-rgb: 13, 148, 136; }
 body[data-theme="green"] { --tint: #1f9d55; --tint-rgb: 31, 157, 85; }
-body[data-theme="purple"] { --tint: #7c5cff; --tint-rgb: 124, 92, 255; }
 body[data-theme="orange"] { --tint: #df7216; --tint-rgb: 223, 114, 22; }
+body[data-theme="red"] { --tint: #dc3545; --tint-rgb: 220, 53, 69; }
+body[data-theme="pink"] { --tint: #e14d86; --tint-rgb: 225, 77, 134; }
+body[data-theme="purple"] { --tint: #7c5cff; --tint-rgb: 124, 92, 255; }
+body[data-theme="graphite"] { --tint: #3a4150; --tint-rgb: 58, 65, 80; }
+body[data-appearance="dark"][data-theme="graphite"] { --tint: #94a3b8; --tint-rgb: 148, 163, 184; }
+body[data-appearance="dark"][data-theme="graphite"] .hero-card,
+body[data-appearance="dark"][data-theme="graphite"] .reserve-hero,
+body[data-appearance="dark"][data-theme="graphite"] .asset-main,
+body[data-appearance="dark"][data-theme="graphite"] .analysis-overview {
+  background: linear-gradient(148deg, rgba(71, 85, 105, 0.62) 0%, rgba(45, 55, 72, 0.54) 50%, rgba(15, 20, 30, 0.88) 100%);
+}
+body[data-appearance="dark"][data-theme="graphite"] .primary-button,
+body[data-appearance="dark"][data-theme="graphite"] .fab {
+  background: linear-gradient(180deg, #64748b, #475569);
+}
 
 body[data-appearance="dark"] {
   --bg: #0c0e13;
@@ -2267,7 +2283,8 @@ dialog[open] .modal {
 
 .theme-options {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 11px;
 }
 
 .theme-choice {
@@ -2289,9 +2306,15 @@ dialog[open] .modal {
 }
 
 .theme-choice[data-theme-choice="blue"] { background: #007aff; }
+.theme-choice[data-theme-choice="indigo"] { background: #4353d6; }
+.theme-choice[data-theme-choice="teal"] { background: #0d9488; }
 .theme-choice[data-theme-choice="green"] { background: #1f9d55; }
-.theme-choice[data-theme-choice="purple"] { background: #7c5cff; }
 .theme-choice[data-theme-choice="orange"] { background: #df7216; }
+.theme-choice[data-theme-choice="red"] { background: #dc3545; }
+.theme-choice[data-theme-choice="pink"] { background: #e14d86; }
+.theme-choice[data-theme-choice="purple"] { background: #7c5cff; }
+.theme-choice[data-theme-choice="graphite"] { background: #3a4150; }
+body[data-appearance="dark"] .theme-choice[data-theme-choice="graphite"] { background: #64748b; }
 
 .backup-status {
   margin: 12px 0 0;
