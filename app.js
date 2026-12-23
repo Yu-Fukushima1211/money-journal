@@ -30,20 +30,43 @@ function initialData() {
   };
 }
 
+function goalPurpose(goal) {
+  if (goal.type === 'restore' || goal.purpose === 'restore') return 'restore';
+  return goal.purpose === 'spend' ? 'spend' : 'keep';
+}
+
+function normalizeGoal(g) {
+  const rawType = g.type === 'purchase' ? 'save' : (g.type || 'save');
+  const purpose = rawType === 'restore' ? 'restore' : (g.purpose === 'spend' || g.type === 'purchase' ? 'spend' : 'keep');
+  const fundingMode = purpose === 'restore'
+    ? (g.fundingMode === 'fixed' ? 'fixed' : 'surplus')
+    : (['lump', 'fixed', 'surplus'].includes(g.fundingMode) ? g.fundingMode : 'surplus');
+  const initialAmount = Math.max(0, amountOf(g.initialAmount));
+  const target = fundingMode === 'lump'
+    ? Math.max(initialAmount, amountOf(g.target))
+    : Math.max(0, amountOf(g.target));
+  return {
+    ...g,
+    type: purpose === 'restore' ? 'restore' : 'save',
+    purpose,
+    fundingMode,
+    monthlyAmount: Math.max(0, amountOf(g.monthlyAmount)),
+    fixedPolicy: g.fixedPolicy === 'always' ? 'always' : 'surplus_only',
+    target,
+    initialAmount: fundingMode === 'lump' ? target : initialAmount,
+    priority: g.priority || 'normal'
+  };
+}
+
 function normalizeData(saved) {
   const initial = initialData();
   if (!saved || typeof saved !== 'object') return initial;
   const raw = Array.isArray(saved.goals)
     ? saved.goals
     : (saved.goal?.target
-      ? [{ id: 'legacy-goal', type: 'save', name: saved.goal.name || '貯金目標', target: saved.goal.target, startDate: dateValue(), deadline: saved.goal.deadline || '' }]
+      ? [{ id: 'legacy-goal', type: 'save', purpose: 'keep', name: saved.goal.name || '貯金目標', target: saved.goal.target, startDate: dateValue(), deadline: saved.goal.deadline || '' }]
       : []);
-  const goals = raw.map(g => ({
-    ...g,
-    type: g.type === 'purchase' ? 'save' : (g.type || 'save'),
-    initialAmount: Number(g.initialAmount) || 0,
-    priority: g.priority || 'normal'
-  }));
+  const goals = raw.map(normalizeGoal);
   const budgets = saved.budgets && typeof saved.budgets === 'object' ? { ...saved.budgets } : {};
   const legacyBudget = amountOf(saved.budget);
   if (legacyBudget > 0 && Object.keys(budgets).length === 0) {
@@ -120,6 +143,8 @@ function budgetFor(month) {
 
 const priorityLabels = { highest: '最優先', high: '高', normal: '通常', low: '低' };
 const priorityOrder = { highest: 0, high: 1, normal: 2, low: 3 };
+const purposeLabels = { spend: '使うため', keep: '残す貯金', restore: '赤字回復' };
+const modeLabels = { lump: '一括確保', fixed: '毎月定額', surplus: '月の余りから' };
 
 function monthStats(month, transactions = data.transactions) {
   const records = transactions.filter(t => String(t.date || '').startsWith(month));
@@ -128,7 +153,28 @@ function monthStats(month, transactions = data.transactions) {
   return { records, income, expense, balance: income - expense };
 }
 
+function monthsBetween(startMonth, endMonth) {
+  if (!startMonth || !endMonth || startMonth > endMonth) return [];
+  const [sy, sm] = startMonth.split('-').map(Number);
+  const [ey, em] = endMonth.split('-').map(Number);
+  if (!sy || !sm || !ey || !em) return [];
+  const result = [];
+  let y = sy;
+  let m = sm;
+  let guard = 0;
+  while ((y < ey || (y === ey && m <= em)) && guard < 1200) {
+    result.push(`${y}-${String(m).padStart(2, '0')}`);
+    m += 1;
+    if (m > 12) { m = 1; y += 1; }
+    guard += 1;
+  }
+  return result;
+}
+
 function goalTarget(goal, transactions = data.transactions) {
+  if (goal.fundingMode === 'lump') {
+    return Math.max(0, amountOf(goal.initialAmount || goal.target));
+  }
   const source = transactions.find(t => t.id === goal.sourceTransactionId);
   const sourceMonth = goal.sourceMonth || (source?.date || '').slice(0, 7);
   if (goal.type === 'restore' && sourceMonth && !goal.customTarget) {
@@ -143,31 +189,109 @@ function goalSort(a, b) {
     || String(a.deadline || '').localeCompare(String(b.deadline || ''));
 }
 
+function isGoalActiveInMonth(goal, month, transactions) {
+  const startMonth = String(goal.startDate || '0000-01-01').slice(0, 7);
+  if (month < startMonth) return false;
+  if (goal.deadline && month > goal.deadline.slice(0, 7)) return false;
+  if (goal.type === 'restore') {
+    const source = transactions.find(t => t.id === goal.sourceTransactionId);
+    const sourceMonth = goal.sourceMonth || (source?.date || '').slice(0, 7);
+    if (sourceMonth && month <= sourceMonth) return false;
+  }
+  return true;
+}
+
 function goalAllocationMap(transactions = data.transactions, ignoredSpentTxId = null) {
   const goals = data.goals.filter(goal => !goal.spentTransactionId || (ignoredSpentTxId && goal.spentTransactionId === ignoredSpentTxId));
   const progress = new Map(goals.map(goal => [goal.id, Math.max(0, amountOf(goal.initialAmount))]));
   const ordered = [...goals].sort(goalSort);
-  const months = [...new Set(transactions.map(t => String(t.date || '').slice(0, 7)).filter(Boolean))].sort();
+
+  const monthSet = new Set(transactions.map(t => String(t.date || '').slice(0, 7)).filter(Boolean));
+  const txLatest = [...monthSet].sort().at(-1) || '';
+  const latestMonth = txLatest > monthValue() ? txLatest : monthValue();
+
+  ordered.forEach(goal => {
+    if (goal.fundingMode === 'fixed' && goal.fixedPolicy === 'always' && amountOf(goal.monthlyAmount) > 0) {
+      const startMonth = String(goal.startDate || '').slice(0, 7) || latestMonth;
+      const endLimit = goal.deadline ? (goal.deadline.slice(0, 7) < latestMonth ? goal.deadline.slice(0, 7) : latestMonth) : latestMonth;
+      monthsBetween(startMonth, endLimit).forEach(m => monthSet.add(m));
+    }
+  });
+
+  const months = [...monthSet].sort();
   months.forEach(month => {
     let remaining = Math.max(0, monthStats(month, transactions).balance);
-    if (!remaining) return;
+
+    // 1. Fixed monthly (always): reserve regardless of monthly surplus, consuming surplus first if available
     ordered.forEach(goal => {
-      if (!remaining || month < String(goal.startDate || '0000-01-01').slice(0, 7) || (goal.deadline && month > goal.deadline.slice(0, 7))) return;
-      const source = transactions.find(t => t.id === goal.sourceTransactionId);
-      const sourceMonth = goal.sourceMonth || (source?.date || '').slice(0, 7);
-      if (goal.type === 'restore' && sourceMonth && month <= sourceMonth) return;
+      if (goal.fundingMode !== 'fixed' || goal.fixedPolicy !== 'always') return;
+      const monthly = Math.max(0, amountOf(goal.monthlyAmount));
+      if (!monthly || !isGoalActiveInMonth(goal, month, transactions)) return;
+      const target = goalTarget(goal, transactions);
+      const current = progress.get(goal.id) || 0;
+      const add = Math.min(monthly, Math.max(0, target - current));
+      if (!add) return;
+      progress.set(goal.id, current + add);
+      remaining = Math.max(0, remaining - add);
+    });
+
+    if (!remaining) return;
+
+    // 2. Fixed monthly (surplus_only): allocate up to monthlyAmount within remaining monthly surplus
+    ordered.forEach(goal => {
+      if (!remaining || goal.fundingMode !== 'fixed' || goal.fixedPolicy === 'always') return;
+      const monthly = Math.max(0, amountOf(goal.monthlyAmount));
+      if (!monthly || !isGoalActiveInMonth(goal, month, transactions)) return;
+      const target = goalTarget(goal, transactions);
+      const current = progress.get(goal.id) || 0;
+      const add = Math.min(remaining, monthly, Math.max(0, target - current));
+      if (!add) return;
+      progress.set(goal.id, current + add);
+      remaining -= add;
+    });
+
+    if (!remaining) return;
+
+    // 3. Surplus auto allocation
+    ordered.forEach(goal => {
+      if (!remaining || goal.fundingMode !== 'surplus') return;
+      if (!isGoalActiveInMonth(goal, month, transactions)) return;
       const target = goalTarget(goal, transactions);
       const current = progress.get(goal.id) || 0;
       const add = Math.min(remaining, Math.max(0, target - current));
+      if (!add) return;
       progress.set(goal.id, current + add);
       remaining -= add;
     });
   });
+
   return progress;
 }
 
-function goalProgress(goal, transactions = data.transactions, ignoredSpentTxId = null) {
-  return goalAllocationMap(transactions, ignoredSpentTxId).get(goal.id) || 0;
+function partialSpentFor(goalId, transactions = data.transactions) {
+  return transactions
+    .filter(t => t.type === 'expense' && t.goalId === goalId && t.goalAction === 'partial')
+    .reduce((sum, t) => sum + amountOf(t.amount), 0);
+}
+
+function goalMetrics(goal, allocationMap = goalAllocationMap(), transactions = data.transactions) {
+  const target = goalTarget(goal, transactions);
+  if (goal.spentTransactionId) {
+    return { target, gross: 0, partialSpent: 0, reserved: 0, ratio: 100 };
+  }
+  const gross = Math.min(target, allocationMap.get(goal.id) || 0);
+  const partialSpent = partialSpentFor(goal.id, transactions);
+  const reserved = Math.max(0, gross - partialSpent);
+  const ratio = target ? Math.min(100, (goal.fundingMode === 'lump' ? reserved : gross) / target * 100) : 0;
+  return { target, gross, partialSpent, reserved, ratio };
+}
+
+function goalReservedBefore(goal, transactions, ignoredSpentTxId = null) {
+  const alloc = goalAllocationMap(transactions, ignoredSpentTxId);
+  const target = goalTarget(goal, transactions);
+  const gross = Math.min(target, alloc.get(goal.id) || 0);
+  const partial = partialSpentFor(goal.id, transactions);
+  return Math.max(0, gross - partial);
 }
 
 function unlinkGoalTransaction(txId) {
@@ -178,19 +302,177 @@ function unlinkGoalTransaction(txId) {
   data.goals = data.goals.filter(g => g.sourceTransactionId !== txId);
 }
 
+function modeDetailLabel(goal) {
+  if (goal.fundingMode === 'lump') return '一括確保';
+  if (goal.fundingMode === 'fixed') {
+    const policy = goal.fixedPolicy === 'always' ? '先取り' : '黒字内';
+    return `毎月${yen(goal.monthlyAmount)}（${policy}）`;
+  }
+  return '月の余りから';
+}
+
+function reserveSummary(allocationMap = goalAllocationMap()) {
+  const activeSave = data.goals.filter(g => g.type === 'save' && !g.spentTransactionId);
+  const spendItems = activeSave.filter(g => goalPurpose(g) === 'spend');
+  const keepItems = activeSave.filter(g => goalPurpose(g) === 'keep');
+  const spendTotal = spendItems.reduce((sum, g) => sum + goalMetrics(g, allocationMap).reserved, 0);
+  const keepTotal = keepItems.reduce((sum, g) => sum + goalMetrics(g, allocationMap).reserved, 0);
+  return { spendItems, keepItems, spendTotal, keepTotal, totalReserved: spendTotal + keepTotal };
+}
+
 function renderGoals() {
   const container = $('goalList');
   const allocation = goalAllocationMap();
   const goals = [...data.goals].sort((a, b) => (priorityOrder[a.priority] ?? 2) - (priorityOrder[b.priority] ?? 2) || String(a.deadline || '').localeCompare(String(b.deadline || '')));
   container.innerHTML = goals.map(goal => {
-    const progress = allocation.get(goal.id) || 0;
-    const target = goalTarget(goal);
-    const spent = goal.spentTransactionId;
-    const status = spent ? '支出済み' : goal.type === 'restore' ? '回復中' : '積立中';
-    const ratio = target ? Math.min(100, progress / target * 100) : 0;
-    return `<article class="goal-item" data-goal-card="${goal.id}"><div><strong>${escapeHtml(goal.name)}</strong><div class="goal-actions"><button class="priority-button" data-goal-id="${goal.id}">優先度：${priorityLabels[goal.priority] || '通常'} ▾</button><button class="goal-edit-button" data-edit-goal-id="${goal.id}" aria-label="${escapeHtml(goal.name)}を編集">編集</button><button class="goal-delete-button" data-delete-goal-id="${goal.id}" aria-label="${escapeHtml(goal.name)}を削除">削除</button></div></div><span>${status}${goal.deadline ? ` · ${goal.deadline.replaceAll('-', '/')}まで` : ''}</span><b>${yen(Math.min(target, progress))} <small>/ ${yen(target)}</small></b><div class="progress-track"><i style="width:${ratio}%"></i></div></article>`;
+    const { target, gross, partialSpent, reserved, ratio } = goalMetrics(goal, allocation);
+    const purpose = goalPurpose(goal);
+    const spent = !!goal.spentTransactionId;
+    const status = spent
+      ? '支出済み'
+      : goal.type === 'restore'
+        ? '回復中'
+        : goal.fundingMode === 'lump'
+          ? '確保中'
+          : '積立中';
+    const deadlineLabel = goal.deadline ? ` · ${goal.deadline.replaceAll('-', '/')}まで` : '';
+    const amountLine = goal.fundingMode === 'lump'
+      ? `${yen(reserved)} <small>/ 当初 ${yen(target)}${partialSpent ? ` · 使用済み ${yen(partialSpent)}` : ''}</small>`
+      : `${yen(reserved)} <small>/ ${yen(target)}${partialSpent ? `（累計 ${yen(gross)} · 使用 ${yen(partialSpent)}）` : ''}</small>`;
+    const showPriority = goal.fundingMode !== 'lump' && !spent;
+    const showUse = goal.type === 'save' && !spent;
+    return `<article class="goal-item" data-goal-card="${goal.id}">
+      <div>
+        <div>
+          <strong>${escapeHtml(goal.name)}</strong>
+          <div class="goal-badges">
+            <span class="goal-badge ${purpose}">${purposeLabels[purpose]}</span>
+            <span class="goal-badge mode">${escapeHtml(modeDetailLabel(goal))}</span>
+          </div>
+        </div>
+        <div class="goal-actions">
+          ${showPriority ? `<button class="priority-button" data-goal-id="${goal.id}">優先度：${priorityLabels[goal.priority] || '通常'} ▾</button>` : ''}
+          ${showUse ? `<button class="goal-use-button" data-use-goal-id="${goal.id}">使う</button>` : ''}
+          <button class="goal-edit-button" data-edit-goal-id="${goal.id}" aria-label="${escapeHtml(goal.name)}を編集">編集</button>
+          <button class="goal-delete-button" data-delete-goal-id="${goal.id}" aria-label="${escapeHtml(goal.name)}を削除">削除</button>
+        </div>
+      </div>
+      <div class="goal-submeta">
+        <span>${status}${deadlineLabel}</span>
+        <b>${amountLine}</b>
+      </div>
+      <div class="progress-track"><i style="width:${ratio}%"></i></div>
+    </article>`;
   }).join('');
   $('goalEmpty').hidden = data.goals.length > 0;
+}
+
+function renderReserves() {
+  const stats = assetStats();
+  const allocation = goalAllocationMap();
+  const { spendItems, keepItems, spendTotal, keepTotal, totalReserved } = reserveSummary(allocation);
+
+  if (stats) {
+    const current = stats.current;
+    const netRemaining = current - spendTotal;
+    const freeAsset = current - totalReserved;
+    $('reserveTotalAsset').textContent = yen(current);
+    $('reserveTotalAssetNote').textContent = `${stats.a.asOf.replaceAll('-', '/')}時点基準`;
+    $('reserveNetAsset').textContent = yen(netRemaining);
+
+    const denom = Math.max(1, current, totalReserved);
+    const spendPct = current > 0 ? Math.round(spendTotal / current * 100) : 0;
+    const keepPct = current > 0 ? Math.round(keepTotal / current * 100) : 0;
+    const freePct = current > 0 ? Math.round(freeAsset / current * 100) : 0;
+
+    $('allocSpendBar').style.width = `${Math.max(0, spendTotal / denom * 100)}%`;
+    $('allocKeepBar').style.width = `${Math.max(0, keepTotal / denom * 100)}%`;
+    $('allocFreeBar').style.width = `${Math.max(0, Math.max(0, freeAsset) / denom * 100)}%`;
+
+    $('allocSpendValue').textContent = yen(spendTotal);
+    $('allocSpendPct').textContent = `資産の ${spendPct}%`;
+    $('allocKeepValue').textContent = yen(keepTotal);
+    $('allocKeepPct').textContent = `資産の ${keepPct}%`;
+    $('allocFreeValue').textContent = yen(freeAsset);
+    $('allocFreeValue').classList.toggle('negative', freeAsset < 0);
+    $('allocFreePct').textContent = freeAsset < 0 ? '確保が超過中' : `資産の ${freePct}%`;
+
+    const overAlert = $('allocationOverAlert');
+    if (freeAsset < 0) {
+      overAlert.hidden = false;
+      overAlert.textContent = `確保額の合計が現在の資産を ${yen(-freeAsset)} 上回っています。確保額を見直すか、現在資産を更新してください。`;
+    } else {
+      overAlert.hidden = true;
+    }
+  } else {
+    $('reserveTotalAsset').textContent = '未設定';
+    $('reserveTotalAssetNote').textContent = '資産を設定すると自由なお金も計算されます';
+    $('reserveNetAsset').textContent = '—';
+
+    const denom = Math.max(1, totalReserved);
+    $('allocSpendBar').style.width = totalReserved ? `${spendTotal / denom * 100}%` : '0%';
+    $('allocKeepBar').style.width = totalReserved ? `${keepTotal / denom * 100}%` : '0%';
+    $('allocFreeBar').style.width = '0%';
+
+    $('allocSpendValue').textContent = yen(spendTotal);
+    $('allocSpendPct').textContent = '資産未設定';
+    $('allocKeepValue').textContent = yen(keepTotal);
+    $('allocKeepPct').textContent = '資産未設定';
+    $('allocFreeValue').textContent = '—';
+    $('allocFreeValue').classList.remove('negative');
+    $('allocFreePct').textContent = '資産設定で計算';
+    $('allocationOverAlert').hidden = true;
+  }
+
+  const renderReserveItem = (goal, kind) => {
+    const { target, partialSpent, reserved, ratio } = goalMetrics(goal, allocation);
+    const share = stats && stats.current > 0 ? `資産の ${Math.round(reserved / stats.current * 100)}%` : '';
+    const subParts = [
+      modeDetailLabel(goal),
+      goal.deadline ? `${goal.deadline.replaceAll('-', '/')}予定` : '',
+      partialSpent ? `使用済み ${yen(partialSpent)}` : ''
+    ].filter(Boolean);
+    const targetSub = goal.fundingMode === 'lump'
+      ? (partialSpent ? `当初 ${yen(target)}` : share || '一括確保')
+      : `目標 ${yen(target)}${share ? ` · ${share}` : ''}`;
+    return `<article class="reserve-item kind-${kind}" data-goal-card="${goal.id}">
+      <div class="reserve-item-top">
+        <div>
+          <strong>${escapeHtml(goal.name)}</strong>
+          <div class="goal-badges"><span class="goal-badge mode">${escapeHtml(modeLabels[goal.fundingMode] || '積立')}</span></div>
+        </div>
+        <div class="reserve-item-amount">
+          <b>${yen(reserved)}</b>
+          <small>${escapeHtml(targetSub)}</small>
+        </div>
+      </div>
+      <div class="progress-track"><i style="width:${ratio}%"></i></div>
+      <div class="reserve-item-foot">
+        <span>${escapeHtml(subParts.join(' · '))}</span>
+        <div class="goal-actions">
+          <button class="goal-use-button" data-use-goal-id="${goal.id}">使う</button>
+          <button class="goal-edit-button" data-edit-goal-id="${goal.id}">編集</button>
+          <button class="goal-delete-button" data-delete-goal-id="${goal.id}">削除</button>
+        </div>
+      </div>
+    </article>`;
+  };
+
+  const sortByReserved = (a, b) => goalMetrics(b, allocation).reserved - goalMetrics(a, allocation).reserved;
+  const sortedSpend = [...spendItems].sort(sortByReserved);
+  const sortedKeep = [...keepItems].sort(sortByReserved);
+
+  $('spendReserveTotal').textContent = stats && stats.current > 0
+    ? `${yen(spendTotal)} · ${Math.round(spendTotal / stats.current * 100)}%`
+    : yen(spendTotal);
+  $('spendReserveList').innerHTML = sortedSpend.map(g => renderReserveItem(g, 'spend')).join('');
+  $('spendReserveEmpty').hidden = sortedSpend.length > 0;
+
+  $('keepReserveTotal').textContent = stats && stats.current > 0
+    ? `${yen(keepTotal)} · ${Math.round(keepTotal / stats.current * 100)}%`
+    : yen(keepTotal);
+  $('keepReserveList').innerHTML = sortedKeep.map(g => renderReserveItem(g, 'keep')).join('');
+  $('keepReserveEmpty').hidden = sortedKeep.length > 0;
 }
 
 function assetStats() {
@@ -254,18 +536,17 @@ function renderAssetTrend() {
 
 function renderAssets() {
   const stats = assetStats();
-  const allocation = goalAllocationMap();
-  const reserved = data.goals
-    .filter(g => g.type === 'save' && !g.spentTransactionId)
-    .reduce((sum, g) => sum + Math.min(goalTarget(g), allocation.get(g.id) || 0), 0);
+  const { spendTotal, keepTotal, totalReserved } = reserveSummary();
   $('assetCurrentValue').textContent = stats ? yen(stats.current) : '未設定';
   $('assetCurrentNote').textContent = stats ? `${stats.a.asOf.replaceAll('-', '/')}時点の実残高を基準にしています` : '最初に現在の資産を入力してください';
   $('assetOpeningValue').textContent = stats ? yen(stats.opening) : '—';
   $('assetOpeningNote').textContent = stats ? `${stats.a.startDate.replaceAll('-', '/')}時点（自動計算）` : '開始日を設定すると計算されます';
   $('assetChangeValue').textContent = stats ? `${stats.change >= 0 ? '+' : ''}${yen(stats.change)}` : '—';
   $('assetChangeNote').textContent = stats ? '開始日から基準日までの収入 − 支出' : '収入 − 支出';
-  $('assetReservedValue').textContent = stats ? yen(reserved) : '—';
-  $('assetAvailableValue').textContent = stats ? yen(stats.current - reserved) : '—';
+  $('assetSpendReservedValue').textContent = yen(spendTotal);
+  $('assetNetValue').textContent = stats ? yen(stats.current - spendTotal) : '—';
+  $('assetKeepReservedValue').textContent = yen(keepTotal);
+  $('assetAvailableValue').textContent = stats ? yen(stats.current - totalReserved) : '—';
   renderAssetTrend();
 }
 
@@ -359,6 +640,7 @@ function renderBackupStatus() {
 
 function setView(view) {
   document.body.dataset.view = view;
+  $('reservesView').hidden = view !== 'reserves';
   $('analysisView').hidden = view !== 'analysis';
   $('assetsView').hidden = view !== 'assets';
   document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
@@ -383,9 +665,13 @@ function render() {
     : '支出の上限を決めましょう';
 
   const stats = assetStats();
+  const { spendTotal } = reserveSummary();
   $('assetValue').textContent = stats ? yen(stats.current) : '未入力';
-  $('assetNote').textContent = stats ? `${stats.a.asOf.replaceAll('-', '/')} 時点` : '収支とは別に管理します';
+  $('assetNote').textContent = stats
+    ? (spendTotal > 0 ? `実質残る ${yen(stats.current - spendTotal)}` : `${stats.a.asOf.replaceAll('-', '/')} 時点`)
+    : '収支とは別に管理します';
 
+  renderReserves();
   renderAssets();
   renderAnalysis();
   renderBackupStatus();
@@ -404,7 +690,11 @@ function render() {
   const container = $('transactionList');
   container.innerHTML = visible
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)
-    .map(t => `<article class="transaction" data-id="${t.id}"><span class="category-icon">${iconFor(t.category)}</span><div class="transaction-info"><strong>${escapeHtml(t.memo) || escapeHtml(t.category)}</strong><span>${escapeHtml(t.category)} · ${new Date(t.date + 'T00:00:00').toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}</span></div><span class="transaction-amount ${t.type}">${t.type === 'income' ? '+' : '−'}${yen(t.amount)}</span></article>`)
+    .map(t => {
+      const linkedGoal = t.goalId ? data.goals.find(g => g.id === t.goalId) : null;
+      const goalTag = linkedGoal ? ` · ${escapeHtml(linkedGoal.name)}${t.goalAction === 'partial' ? 'から一部使用' : ''}` : '';
+      return `<article class="transaction" data-id="${t.id}"><span class="category-icon">${iconFor(t.category)}</span><div class="transaction-info"><strong>${escapeHtml(t.memo) || escapeHtml(t.category)}</strong><span>${escapeHtml(t.category)} · ${new Date(t.date + 'T00:00:00').toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}${goalTag}</span></div><span class="transaction-amount ${t.type}">${t.type === 'income' ? '+' : '−'}${yen(t.amount)}</span></article>`;
+    })
     .join('');
   $('emptyState').hidden = visible.length > 0;
   $('filterButton').textContent = (filter === 'all' ? 'すべて' : filter === 'income' ? '収入' : '支出') + ' ▾';
@@ -414,37 +704,132 @@ function escapeHtml(str = '') {
   return String(str).replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
 }
 
-function openTransaction(transaction) {
+function syncTransactionGoalUI(autoPickAction = false) {
+  const isExpense = selectedType === 'expense';
+  $('goalLinkRow').hidden = !isExpense;
+  const goalId = isExpense ? $('goalLink').value : '';
+  $('goalActionRow').hidden = !goalId;
+  if (goalId && autoPickAction) {
+    const goal = data.goals.find(g => g.id === goalId);
+    if (goal) {
+      $('goalActionInput').value = (goal.fundingMode === 'lump' || goalPurpose(goal) === 'keep') ? 'partial' : 'complete';
+    }
+  }
+}
+
+function openTransaction(transaction = null, preset = null) {
   const editing = !!transaction;
-  $('transactionDialogTitle').textContent = editing ? '明細を編集' : '明細を追加';
+  $('transactionDialogTitle').textContent = editing ? '明細を編集' : (preset?.title || '明細を追加');
   $('transactionId').value = transaction?.id || '';
-  selectedType = transaction?.type || 'expense';
-  $('amount').value = transaction?.amount || '';
-  $('transactionDate').value = transaction?.date || dateValue();
-  $('memo').value = transaction?.memo || '';
+  selectedType = transaction?.type || preset?.type || 'expense';
+  $('amount').value = transaction?.amount || preset?.amount || '';
+  $('transactionDate').value = transaction?.date || preset?.date || dateValue();
+  $('memo').value = transaction?.memo || preset?.memo || '';
   $('newCategoryName').value = '';
-  $('goalLink').innerHTML = '<option value="">目標に紐付けない</option>' + data.goals
+
+  const allocation = goalAllocationMap();
+  const activeGoalId = transaction?.goalId || preset?.goalId || '';
+  $('goalLink').innerHTML = '<option value="">目標・確保に紐付けない</option>' + data.goals
     .filter(g => g.type === 'save' && (!g.spentTransactionId || g.spentTransactionId === transaction?.id))
-    .map(g => `<option value="${g.id}" ${g.id === transaction?.goalId ? 'selected' : ''}>${escapeHtml(g.name)}</option>`)
+    .map(g => {
+      const { reserved } = goalMetrics(g, allocation);
+      const label = `[${purposeLabels[goalPurpose(g)]}] ${g.name}（確保中 ${yen(reserved)}）`;
+      return `<option value="${g.id}" ${g.id === activeGoalId ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+    })
     .join('');
-  setType(selectedType, transaction?.category);
+
+  $('goalActionInput').value = transaction?.goalAction || preset?.goalAction || 'complete';
+  setType(selectedType, transaction?.category || preset?.category);
+  syncTransactionGoalUI(!editing && !preset?.goalAction);
   $('deleteTransaction').hidden = !editing;
   $('transactionDialog').showModal();
+}
+
+let suggestedMonthlyAmount = 0;
+
+function updateMonthlyHint() {
+  const mode = $('goalFundingModeInput').value;
+  const hint = $('goalMonthlyHint');
+  if (mode !== 'fixed') {
+    hint.hidden = true;
+    return;
+  }
+  const target = Math.max(0, amountOf($('goalTargetInput').value));
+  const initial = Math.max(0, amountOf($('goalInitialInput').value));
+  const deadline = $('goalDeadlineInput').value;
+  const start = $('goalStartInput').value || dateValue();
+  if (!target || !deadline) {
+    hint.hidden = true;
+    return;
+  }
+  const startMonth = start.slice(0, 7) > monthValue() ? start.slice(0, 7) : monthValue();
+  const endMonth = deadline.slice(0, 7);
+  const count = monthsBetween(startMonth, endMonth).length;
+  const need = Math.max(0, target - initial);
+  if (count <= 0 || need <= 0) {
+    hint.hidden = true;
+    return;
+  }
+  suggestedMonthlyAmount = Math.ceil(need / count);
+  $('goalMonthlyHintText').textContent = `期限まであと${count}か月：目安 月 ${yen(suggestedMonthlyAmount)}`;
+  hint.hidden = false;
+}
+
+function syncGoalDialogFields() {
+  const purpose = $('goalPurposeInput').value;
+  const modeSelect = $('goalFundingModeInput');
+  const lumpOption = modeSelect.querySelector('option[value="lump"]');
+  if (purpose === 'restore') {
+    if (lumpOption) lumpOption.disabled = true;
+    if (modeSelect.value === 'lump') modeSelect.value = 'surplus';
+  } else {
+    if (lumpOption) lumpOption.disabled = false;
+  }
+
+  const mode = modeSelect.value;
+  const isLump = mode === 'lump';
+  const isFixed = mode === 'fixed';
+
+  $('goalTargetRow').hidden = isLump;
+  $('goalTargetInput').required = !isLump;
+  $('goalTargetLabel').textContent = purpose === 'restore' ? '回復する金額' : '目標金額';
+
+  $('goalInitialLabel').textContent = isLump ? '確保する金額' : '今ある資産から確保する額（任意）';
+  $('goalInitialInput').required = isLump;
+  $('goalInitialInput').min = isLump ? '1' : '0';
+
+  $('goalMonthlyRow').hidden = !isFixed;
+  $('goalMonthlyAmountInput').required = isFixed;
+  $('goalFixedPolicyRow').hidden = !isFixed;
+
+  $('goalPriorityRow').hidden = isLump;
+  $('goalStartRow').hidden = isLump;
+  $('goalStartInput').required = !isLump;
+  $('goalDeadlineLabel').textContent = isLump ? '使う予定日' : '目標期限';
+
+  updateMonthlyHint();
 }
 
 function openGoalDialog(goal = null, preset = null) {
   const dialog = $('goalDialog');
   const editing = !!goal;
+  const purpose = preset?.purpose || (goal ? goalPurpose(goal) : 'spend');
+  const fundingMode = preset?.fundingMode || goal?.fundingMode || (purpose === 'restore' ? 'surplus' : 'fixed');
+
   dialog.dataset.sourceMonth = preset?.sourceMonth ?? goal?.sourceMonth ?? '';
-  dialog.querySelector('.modal-header h2').textContent = preset?.title || (editing ? '目標を編集' : '目標を追加');
+  dialog.querySelector('.modal-header h2').textContent = preset?.title || (editing ? '目標・確保を編集' : '目標・確保を追加');
   $('goalId').value = goal?.id || '';
-  $('goalTypeInput').value = preset?.type || goal?.type || 'save';
+  $('goalPurposeInput').value = purpose;
+  $('goalFundingModeInput').value = fundingMode;
   $('goalNameInput').value = preset?.name ?? goal?.name ?? '';
   $('goalTargetInput').value = preset?.target ?? (goal ? goalTarget(goal) : '');
-  $('goalInitialInput').value = goal ? (goal.initialAmount || '') : '';
+  $('goalInitialInput').value = goal ? (goal.initialAmount || (fundingMode === 'lump' ? goalTarget(goal) : '')) : '';
+  $('goalMonthlyAmountInput').value = goal?.monthlyAmount || '';
+  $('goalFixedPolicyInput').value = goal?.fixedPolicy || 'surplus_only';
   $('goalPriorityInput').value = goal?.priority || 'normal';
   $('goalStartInput').value = preset?.startDate || goal?.startDate || dateValue();
   $('goalDeadlineInput').value = goal?.deadline || '';
+  syncGoalDialogFields();
   dialog.showModal();
 }
 
@@ -452,6 +837,7 @@ function setType(type, selectedCategory) {
   selectedType = type;
   document.querySelectorAll('.type-switch button').forEach(b => b.classList.toggle('selected', b.dataset.type === type));
   categoryOptions(type, selectedCategory);
+  syncTransactionGoalUI(false);
 }
 
 function toggleNewCategory() {
@@ -464,6 +850,17 @@ function toggleNewCategory() {
 $('addTransaction').onclick = () => openTransaction();
 document.querySelectorAll('.type-switch button').forEach(b => b.onclick = () => setType(b.dataset.type));
 $('category').onchange = toggleNewCategory;
+$('goalLink').onchange = () => syncTransactionGoalUI(true);
+
+$('goalPurposeInput').onchange = syncGoalDialogFields;
+$('goalFundingModeInput').onchange = syncGoalDialogFields;
+['goalTargetInput', 'goalInitialInput', 'goalStartInput', 'goalDeadlineInput'].forEach(id => {
+  $(id).addEventListener('input', updateMonthlyHint);
+  $(id).addEventListener('change', updateMonthlyHint);
+});
+$('applyMonthlyHint').onclick = () => {
+  if (suggestedMonthlyAmount > 0) $('goalMonthlyAmountInput').value = suggestedMonthlyAmount;
+};
 
 $('transactionForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -477,6 +874,8 @@ $('transactionForm').addEventListener('submit', e => {
     if (!allCategories(selectedType).includes(category)) data.categories[selectedType].push(category);
   }
   const existingTx = id ? data.transactions.find(t => t.id === id) : null;
+  const linkedGoalId = selectedType === 'expense' ? ($('goalLink').value || null) : null;
+  const goalAction = linkedGoalId ? ($('goalActionInput').value || 'complete') : null;
   const tx = {
     id: id || crypto.randomUUID(),
     type: selectedType,
@@ -484,24 +883,27 @@ $('transactionForm').addEventListener('submit', e => {
     category,
     date: $('transactionDate').value,
     memo: $('memo').value.trim(),
-    goalId: selectedType === 'expense' ? ($('goalLink').value || null) : null,
+    goalId: linkedGoalId,
+    goalAction,
     createdAt: existingTx ? existingTx.createdAt : Date.now()
   };
 
   const prevGoal = id ? data.goals.find(g => g.spentTransactionId === id) : null;
-  if (prevGoal && (tx.type !== 'expense' || tx.goalId !== prevGoal.id)) {
+  if (prevGoal && (tx.type !== 'expense' || tx.goalId !== prevGoal.id || tx.goalAction !== 'complete')) {
     unlinkGoalTransaction(id);
   }
 
   const transactionsWithoutCurrent = id ? data.transactions.filter(t => t.id !== id) : data.transactions;
   const goal = tx.goalId ? data.goals.find(g => g.id === tx.goalId) : null;
-  const progressBefore = goal ? goalProgress(goal, transactionsWithoutCurrent, id || null) : 0;
+  const reservedBefore = (goal && tx.goalAction === 'complete')
+    ? goalReservedBefore(goal, transactionsWithoutCurrent, id || null)
+    : 0;
 
   if (id) data.transactions = data.transactions.map(t => t.id === id ? tx : t);
   else data.transactions.push(tx);
 
-  if (goal?.type === 'save' && tx.type === 'expense' && (!goal.spentTransactionId || goal.spentTransactionId === tx.id)) {
-    const shortfall = Math.max(0, tx.amount - progressBefore);
+  if (goal?.type === 'save' && tx.type === 'expense' && tx.goalAction === 'complete' && (!goal.spentTransactionId || goal.spentTransactionId === tx.id)) {
+    const shortfall = Math.max(0, tx.amount - reservedBefore);
     goal.spentTransactionId = tx.id;
     const existingRestore = data.goals.find(g => g.sourceTransactionId === tx.id);
     if (shortfall > 0) {
@@ -510,9 +912,11 @@ $('transactionForm').addEventListener('submit', e => {
         existingRestore.startDate = tx.date;
         existingRestore.customTarget = true;
       } else {
-        data.goals.push({
+        data.goals.push(normalizeGoal({
           id: crypto.randomUUID(),
           type: 'restore',
+          purpose: 'restore',
+          fundingMode: 'surplus',
           name: `${goal.name}の不足分を回復`,
           target: shortfall,
           initialAmount: 0,
@@ -521,7 +925,7 @@ $('transactionForm').addEventListener('submit', e => {
           deadline: goal.deadline || '',
           sourceTransactionId: tx.id,
           customTarget: true
-        });
+        }));
       }
     } else if (existingRestore) {
       data.goals = data.goals.filter(g => g.id !== existingRestore.id);
@@ -566,19 +970,27 @@ $('filterButton').onclick = () => {
   render();
 };
 
-$('addGoal').onclick = () => openGoalDialog();
+$('addGoal').onclick = () => openGoalDialog(null, { purpose: 'spend', fundingMode: 'fixed', title: '目標を追加' });
+$('addReserve').onclick = () => openGoalDialog(null, { purpose: 'spend', fundingMode: 'lump', title: '確保枠を追加' });
+$('openReservesFromAssets').onclick = () => setView('reserves');
 
 $('goalForm').addEventListener('submit', e => {
   e.preventDefault();
   const dialog = $('goalDialog');
   const editId = $('goalId').value;
   const sourceMonth = dialog.dataset.sourceMonth || '';
-  const type = $('goalTypeInput').value;
-  const name = $('goalNameInput').value.trim() || '新しい目標';
-  const target = Number($('goalTargetInput').value);
-  const initialAmount = Number($('goalInitialInput').value) || 0;
-  const priority = $('goalPriorityInput').value;
-  const startDate = $('goalStartInput').value;
+  const purpose = $('goalPurposeInput').value;
+  const type = purpose === 'restore' ? 'restore' : 'save';
+  const fundingMode = purpose === 'restore' && $('goalFundingModeInput').value === 'lump'
+    ? 'surplus'
+    : $('goalFundingModeInput').value;
+  const name = $('goalNameInput').value.trim() || (fundingMode === 'lump' ? '確保枠' : '新しい目標');
+  const initialAmount = Math.max(0, Number($('goalInitialInput').value) || 0);
+  const target = fundingMode === 'lump' ? initialAmount : Math.max(1, Number($('goalTargetInput').value) || 0);
+  const monthlyAmount = fundingMode === 'fixed' ? Math.max(1, Number($('goalMonthlyAmountInput').value) || 0) : 0;
+  const fixedPolicy = fundingMode === 'fixed' ? $('goalFixedPolicyInput').value : 'surplus_only';
+  const priority = $('goalPriorityInput').value || 'normal';
+  const startDate = $('goalStartInput').value || dateValue();
   const deadline = $('goalDeadlineInput').value;
 
   if (editId) {
@@ -586,9 +998,13 @@ $('goalForm').addEventListener('submit', e => {
     if (existing) {
       const autoDeficit = existing.sourceMonth ? Math.max(0, -monthStats(existing.sourceMonth).balance) : null;
       existing.type = type;
+      existing.purpose = purpose;
+      existing.fundingMode = fundingMode;
       existing.name = name;
       existing.target = target;
       existing.initialAmount = initialAmount;
+      existing.monthlyAmount = monthlyAmount;
+      existing.fixedPolicy = fixedPolicy;
       existing.priority = priority;
       existing.startDate = startDate;
       existing.deadline = deadline;
@@ -599,17 +1015,21 @@ $('goalForm').addEventListener('submit', e => {
       }
     }
   } else {
-    data.goals.push({
+    data.goals.push(normalizeGoal({
       id: crypto.randomUUID(),
       type,
+      purpose,
+      fundingMode,
       name,
       target,
       initialAmount,
+      monthlyAmount,
+      fixedPolicy,
       priority,
       startDate,
       deadline,
       sourceMonth
-    });
+    }));
   }
   dialog.dataset.sourceMonth = '';
   $('goalId').value = '';
@@ -618,7 +1038,7 @@ $('goalForm').addEventListener('submit', e => {
   render();
 });
 
-$('goalList').onclick = e => {
+function handleGoalActionClick(e) {
   const priorityBtn = e.target.closest('.priority-button');
   if (priorityBtn) {
     const goal = data.goals.find(g => g.id === priorityBtn.dataset.goalId);
@@ -627,6 +1047,19 @@ $('goalList').onclick = e => {
     goal.priority = cycle[(cycle.indexOf(goal.priority) + 1) % cycle.length];
     persist();
     render();
+    return;
+  }
+  const useBtn = e.target.closest('[data-use-goal-id]');
+  if (useBtn) {
+    const goal = data.goals.find(g => g.id === useBtn.dataset.useGoalId);
+    if (!goal) return;
+    openTransaction(null, {
+      title: `「${goal.name}」から使う`,
+      type: 'expense',
+      goalId: goal.id,
+      goalAction: (goal.fundingMode === 'lump' || goalPurpose(goal) === 'keep') ? 'partial' : 'complete',
+      memo: goal.name
+    });
     return;
   }
   const editBtn = e.target.closest('[data-edit-goal-id]');
@@ -640,11 +1073,20 @@ $('goalList').onclick = e => {
     const goal = data.goals.find(g => g.id === deleteBtn.dataset.deleteGoalId);
     if (!goal || !confirm(`「${goal.name}」を削除しますか？`)) return;
     data.goals = data.goals.filter(g => g.id !== goal.id);
-    data.transactions.forEach(t => { if (t.goalId === goal.id) t.goalId = null; });
+    data.transactions.forEach(t => {
+      if (t.goalId === goal.id) {
+        t.goalId = null;
+        t.goalAction = null;
+      }
+    });
     persist();
     render();
   }
-};
+}
+
+$('goalList').onclick = handleGoalActionClick;
+$('spendReserveList').onclick = handleGoalActionClick;
+$('keepReserveList').onclick = handleGoalActionClick;
 
 $('analysisMonthSelect').onchange = e => { analysisMonth = e.target.value; renderAnalysis(); };
 $('monthlyAnalysisList').onclick = e => {
@@ -659,7 +1101,8 @@ $('addDeficitRecovery').onclick = () => {
   if (stats.balance >= 0) return;
   openGoalDialog(null, {
     title: '赤字を回復する目標',
-    type: 'restore',
+    purpose: 'restore',
+    fundingMode: 'surplus',
     name: `${formatMonth(analysisMonth)}の赤字を回復`,
     target: -stats.balance,
     startDate: monthAfterStart(analysisMonth),
@@ -674,7 +1117,7 @@ $('assetRangeControl').onclick = e => {
   renderAssetTrend();
 };
 
-$('editBudget').onclick = $('editAssets').onclick = $('setupAssets').onclick = () => {
+$('editBudget').onclick = $('editAssets').onclick = $('setupAssets').onclick = $('reserveSetupAssets').onclick = () => {
   const targetMonth = currentMonth();
   $('budgetMonthLabel').textContent = `${formatMonth(targetMonth)}の支出予算`;
   const currentBudget = budgetFor(targetMonth);
