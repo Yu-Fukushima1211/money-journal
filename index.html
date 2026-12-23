@@ -8,45 +8,61 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon.svg" />
-    <link rel="stylesheet" href="styles.css?v=28" />
+    <link rel="stylesheet" href="styles.css?v=30" />
     <title>まいにち家計簿</title>
   </head>
   <body data-view="household">
     <main class="app-shell">
       <header class="app-header">
-        <p class="eyebrow">MONEY JOURNAL</p>
         <div class="title-row">
-          <h1>まいにち家計簿</h1>
+          <div>
+            <p class="eyebrow">MONEY JOURNAL</p>
+            <h1>まいにち家計簿</h1>
+          </div>
           <button class="icon-button" id="settingsButton" aria-label="設定">
-            <svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
               <circle cx="12" cy="12" r="3"/>
-              <path d="M12 2.8v2.1M12 19.1v2.1M21.2 12h-2.1M4.9 12H2.8M18.5 5.5 17 7M7 17l-1.5 1.5M18.5 18.5 17 17M7 7 5.5 5.5"/>
-              <circle cx="12" cy="12" r="7"/>
             </svg>
           </button>
         </div>
       </header>
 
+      <!-- HOUSEHOLD TAB -->
       <section class="period-bar" aria-label="表示月">
-        <button id="previousMonth" aria-label="前の月">‹</button>
-        <button id="monthPicker" class="month-label"><span id="currentMonth"></span><small>月を選択</small></button>
+        <button id="previousMonth" aria-label="前の月">
+          <svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button id="monthPicker" class="month-label">
+          <span class="month-label-row"><span id="currentMonth"></span><svg class="mini-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+          <small>月を選択</small>
+        </button>
         <input id="monthInput" type="month" aria-label="月を選択" />
-        <button id="nextMonth" aria-label="次の月">›</button>
+        <button id="nextMonth" aria-label="次の月">
+          <svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
       </section>
 
       <section class="hero-card" aria-label="今月の収支">
         <p>今月の残高</p>
         <strong id="monthlyBalance">¥0</strong>
-        <div class="income-expense">
-          <span>収入 <b id="monthlyIncome">¥0</b></span>
-          <span>支出 <b id="monthlyExpense">¥0</b></span>
+        <div class="hero-metrics">
+          <div class="hero-metric">
+            <span class="hero-metric-icon up" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span>
+            <div><span>収入</span><b id="monthlyIncome">¥0</b></div>
+          </div>
+          <div class="hero-metric">
+            <span class="hero-metric-icon down" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span>
+            <div><span>支出</span><b id="monthlyExpense">¥0</b></div>
+          </div>
         </div>
       </section>
 
       <section class="planning-grid" aria-label="家計の計画と資産">
-        <article>
+        <article class="budget-mini-card">
           <div class="section-heading"><span id="budgetCardTitle">今月の予算</span><button class="text-button" id="editBudget">設定</button></div>
           <strong id="budgetValue">未設定</strong>
+          <div class="mini-progress" id="budgetMiniTrack" hidden><i id="budgetMiniBar"></i></div>
           <small id="budgetNote">支出の上限を決めましょう</small>
         </article>
         <article>
@@ -56,30 +72,42 @@
         </article>
       </section>
 
+      <!-- GOALS TAB -->
       <section class="saving-card" aria-label="貯金目標">
-        <div class="section-heading"><div><p class="eyebrow">GOALS</p><h2>目標一覧</h2></div><button class="text-button" id="addGoal">＋ 追加</button></div>
+        <div class="section-heading">
+          <div><p class="eyebrow">GOALS</p><h2>目標一覧</h2></div>
+          <button class="text-button" id="addGoal">追加</button>
+        </div>
+        <div class="goals-summary-strip" id="goalsSummaryStrip" hidden>
+          <div><span>進行中</span><b id="goalsActiveCount">0件</b></div>
+          <div><span>毎月定額</span><b id="goalsMonthlySum">¥0</b></div>
+          <div><span>確保合計</span><b id="goalsReservedSum">¥0</b></div>
+        </div>
         <div id="goalList" class="goal-list"></div>
         <p class="goal-note" id="goalEmpty">目標を追加して、貯め方や優先度に合わせて追いかけましょう。</p>
       </section>
 
-      <section class="summary-grid" aria-label="支出の内訳">
-        <article><span>いちばん多い支出</span><strong id="topCategory">—</strong><small id="topCategoryAmount">¥0</small></article>
-        <article><span>今月の記録</span><strong id="transactionCount">0件</strong><small>入力した明細</small></article>
-      </section>
-
+      <!-- TRANSACTIONS ON HOUSEHOLD TAB -->
       <section class="transactions-section">
-        <div class="section-heading"><div><p class="eyebrow">TRANSACTIONS</p><h2>明細</h2></div><button class="filter-button" id="filterButton">すべて ▾</button></div>
+        <div class="section-heading">
+          <div class="tx-heading-left">
+            <p class="eyebrow">TRANSACTIONS</p>
+            <div class="tx-title-row"><h2>明細</h2><span class="count-pill" id="transactionCount">0件</span></div>
+          </div>
+          <button class="filter-button" id="filterButton"><span id="filterLabel">すべて</span><svg class="mini-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+        </div>
         <div id="transactionList" class="transaction-list"></div>
-        <p id="emptyState" class="empty-state">まだ記録がありません。<br>＋ を押して最初の明細を追加しましょう。</p>
+        <p id="emptyState" class="empty-state">まだ記録がありません。<br>右下の追加ボタンから最初の明細を記録しましょう。</p>
       </section>
 
+      <!-- RESERVES TAB -->
       <section id="reservesView" class="secondary-view" hidden>
-        <div class="section-heading"><div><p class="eyebrow">RESERVES</p><h2>お金の確保</h2></div><button class="text-button" id="addReserve">＋ 確保を追加</button></div>
+        <div class="section-heading"><div><p class="eyebrow">RESERVES</p><h2>お金の確保</h2></div><button class="text-button" id="addReserve">確保を追加</button></div>
         <p class="view-note">今ある資産のうち「何にいくら充てるか」を分けて把握できます。</p>
         <section class="reserve-hero" aria-label="合計資産と実質残る資産">
           <div class="reserve-hero-grid">
-            <div><span>実際の合計資産</span><strong id="reserveTotalAsset">未設定</strong><small id="reserveTotalAssetNote">資産タブで現在資産を設定</small></div>
-            <div><span>実質残る資産</span><strong id="reserveNetAsset">—</strong><small>合計資産 − 使うために確保</small></div>
+            <div class="reserve-hero-col"><span>実際の合計資産</span><strong id="reserveTotalAsset">未設定</strong><small id="reserveTotalAssetNote">資産タブで現在資産を設定</small></div>
+            <div class="reserve-hero-col divider"><span>実質残る資産</span><strong id="reserveNetAsset">—</strong><small>合計資産 − 使うために確保</small></div>
           </div>
         </section>
         <section class="allocation-card" aria-label="資産の仕分け内訳">
@@ -93,54 +121,173 @@
           <p class="allocation-alert" id="allocationOverAlert" hidden></p>
         </section>
         <section class="reserve-section">
-          <div class="section-heading"><h2>使うために確保中</h2><span id="spendReserveTotal">¥0</span></div>
+          <div class="section-heading"><div class="section-title-dot spend"><h2>使うために確保中</h2></div><span id="spendReserveTotal">¥0</span></div>
           <div id="spendReserveList" class="reserve-list"></div>
           <p class="goal-note" id="spendReserveEmpty">学費・旅行・買いたいものなど、いずれ使うお金を先に分けておけます。</p>
         </section>
         <section class="reserve-section">
-          <div class="section-heading"><h2>手元に残す貯金</h2><span id="keepReserveTotal">¥0</span></div>
+          <div class="section-heading"><div class="section-title-dot keep"><h2>手元に残す貯金</h2></div><span id="keepReserveTotal">¥0</span></div>
           <div id="keepReserveList" class="reserve-list"></div>
           <p class="goal-note" id="keepReserveEmpty">生活防衛資金や切りのいい貯蓄など、使わず残したいお金を管理できます。</p>
         </section>
       </section>
 
+      <!-- ANALYSIS TAB -->
       <section id="analysisView" class="secondary-view" hidden>
         <p class="eyebrow">ANALYSIS</p><h2>支出を振り返る</h2>
         <p class="view-note" id="analysisMonth">今月、どこにお金を使っているかを確認できます。</p>
-        <section class="analysis-history"><div class="section-heading"><h2>月別の分析</h2><select id="analysisMonthSelect" aria-label="分析する月"></select></div><div id="monthlyAnalysisList" class="monthly-analysis-list"></div></section>
-        <section class="analysis-overview"><span id="analysisExpenseLabel">今月の支出</span><strong id="analysisExpense">¥0</strong><small id="analysisBudget">予算を設定すると比較できます</small><small id="analysisCompare" style="margin-top:4px;opacity:.9" hidden></small><div class="progress-track"><i id="analysisBudgetProgress"></i></div></section>
-        <section id="deficitRecoveryPrompt" class="deficit-prompt" hidden><div><strong id="deficitRecoveryTitle">この月は赤字でした</strong><span id="deficitRecoveryNote"></span></div><button id="addDeficitRecovery" type="button">回復目標にする</button></section>
-        <section class="analysis-section"><div class="section-heading"><h2>支出の内訳</h2><span id="analysisTotal">—</span></div><div id="categoryAnalysis" class="analysis-list"></div></section>
-        <section class="analysis-section"><h2>大きな支出</h2><div id="largeExpenses" class="analysis-list"></div></section>
-        <section class="analysis-insight"><p class="eyebrow">INSIGHT</p><p id="analysisInsight">明細を入力すると、気づきを表示します。</p></section>
+
+        <section class="analysis-history">
+          <div class="section-heading">
+            <h2>月別の収支推移</h2>
+            <select id="analysisMonthSelect" aria-label="分析する月"></select>
+          </div>
+          <div class="bar-legend" aria-hidden="true"><span><i class="dot-inc"></i>収入</span><span><i class="dot-exp"></i>支出</span></div>
+          <div id="monthlyBarChart" class="monthly-bar-chart" aria-label="月別収支グラフ"></div>
+          <div id="monthlyAnalysisList" class="monthly-analysis-list"></div>
+        </section>
+
+        <section class="analysis-overview">
+          <div class="analysis-overview-head">
+            <span id="analysisExpenseLabel">今月の支出</span>
+            <span class="compare-pill" id="analysisCompare" hidden></span>
+          </div>
+          <strong id="analysisExpense">¥0</strong>
+          <small id="analysisBudget">予算を設定すると比較できます</small>
+          <div class="progress-track"><i id="analysisBudgetProgress"></i></div>
+        </section>
+
+        <section id="deficitRecoveryPrompt" class="deficit-prompt" hidden>
+          <div><strong id="deficitRecoveryTitle">この月は赤字でした</strong><span id="deficitRecoveryNote"></span></div>
+          <button id="addDeficitRecovery" type="button">回復目標にする</button>
+        </section>
+
+        <section class="analysis-section">
+          <div class="section-heading"><h2>支出の内訳</h2><span id="analysisTotal">—</span></div>
+          <div class="donut-wrap" id="categoryDonutWrap" hidden>
+            <svg viewBox="0 0 180 180" class="donut-svg" id="categoryDonutSvg" aria-label="カテゴリ別支出ドーナツグラフ"></svg>
+            <div class="donut-center">
+              <span>支出合計</span>
+              <b id="donutTotalValue">¥0</b>
+            </div>
+          </div>
+          <div id="categoryAnalysis" class="analysis-list"></div>
+        </section>
+
+        <section class="analysis-section">
+          <h2>大きな支出</h2>
+          <div id="largeExpenses" class="analysis-list"></div>
+        </section>
+
+        <section class="analysis-insight">
+          <div class="insight-head">
+            <span class="insight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.7L19 9.5l-4.2 3.1 1.3 5L12 14.8 7.9 17.6l1.3-5L5 9.5l5.1-1.8L12 3z"/></svg></span>
+            <p class="eyebrow">INSIGHT</p>
+          </div>
+          <p id="analysisInsight">明細を入力すると、気づきを表示します。</p>
+        </section>
       </section>
 
+      <!-- ASSETS TAB -->
       <section id="assetsView" class="secondary-view" hidden>
         <div class="section-heading"><div><p class="eyebrow">ASSETS</p><h2>資産全体</h2></div><button class="text-button" id="setupAssets">設定</button></div>
         <p class="view-note">現在の実残高を基準に、開始日からの収支を反映します。</p>
-        <div class="asset-main"><span>現在の資産</span><strong id="assetCurrentValue">未設定</strong><small id="assetCurrentNote">最初に現在の資産を入力してください</small></div>
-        <section class="asset-trend"><div class="section-heading"><h2>資産の推移</h2><span id="assetTrendPeriod">—</span></div><div class="range-control" id="assetRangeControl"><button data-range="7">1週</button><button data-range="30">1か月</button><button data-range="90">3か月</button><button data-range="365">1年</button><button class="active" data-range="all">すべて</button></div><svg viewBox="0 0 320 130" preserveAspectRatio="none" aria-label="資産推移グラフ"><path class="trend-grid" d="M0 25H320M0 65H320M0 105H320"/><path id="assetTrendArea"/><path id="assetTrendLine"/></svg><div class="trend-labels"><span id="assetTrendStart">—</span><span id="assetTrendMiddle">—</span><span id="assetTrendEnd">—</span></div></section>
-        <div class="summary-grid">
-          <article><span>使うために確保</span><strong id="assetSpendReservedValue">—</strong><small>学費・購入など予定支出分</small></article>
-          <article><span>実質残る資産</span><strong id="assetNetValue">—</strong><small>現在資産 − 使うために確保</small></article>
-          <article><span>手元に残す貯金</span><strong id="assetKeepReservedValue">—</strong><small>残す目標の確保合計</small></article>
-          <article><span>自由に使える資産</span><strong id="assetAvailableValue">—</strong><small>現在資産 − 全確保額</small></article>
+        <div class="asset-main">
+          <div class="asset-main-top">
+            <span>現在の資産</span>
+            <span class="delta-pill" id="assetRangeDelta" hidden></span>
+          </div>
+          <strong id="assetCurrentValue">未設定</strong>
+          <small id="assetCurrentNote">最初に現在の資産を入力してください</small>
+        </div>
+
+        <section class="asset-trend">
+          <div class="section-heading">
+            <h2>資産の推移</h2>
+            <span id="assetTrendPeriod">—</span>
+          </div>
+          <div class="range-control" id="assetRangeControl">
+            <button data-range="7">1週</button>
+            <button data-range="30">1か月</button>
+            <button data-range="90">3か月</button>
+            <button data-range="365">1年</button>
+            <button class="active" data-range="all">すべて</button>
+          </div>
+          <div class="trend-inspect-bar" id="assetInspectBar">
+            <span id="assetInspectDate">グラフをタップして日別の残高を確認</span>
+            <b id="assetInspectValue"></b>
+          </div>
+          <div class="trend-chart-wrap" id="assetTrendWrap">
+            <div class="trend-y-labels">
+              <span id="assetTrendMax">—</span>
+              <span id="assetTrendMidY">—</span>
+              <span id="assetTrendMin">—</span>
+            </div>
+            <div class="trend-svg-box">
+              <svg viewBox="0 0 320 140" preserveAspectRatio="none" id="assetTrendSvg" aria-label="資産推移グラフ">
+                <defs>
+                  <linearGradient id="assetAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--tint)" stop-opacity="0.34"/>
+                    <stop offset="100%" stop-color="var(--tint)" stop-opacity="0.01"/>
+                  </linearGradient>
+                </defs>
+                <path class="trend-grid" d="M0 18H320M0 70H320M0 122H320"/>
+                <path id="assetTrendArea"/>
+                <path id="assetTrendLine"/>
+              </svg>
+              <div id="assetCrosshair" class="trend-crosshair-line" hidden></div>
+              <div id="assetPointDot" class="trend-point-marker" hidden></div>
+            </div>
+          </div>
+          <div class="trend-labels">
+            <span id="assetTrendStart">—</span>
+            <span id="assetTrendMiddle">—</span>
+            <span id="assetTrendEnd">—</span>
+          </div>
+        </section>
+
+        <div class="summary-grid asset-breakdown-grid">
+          <article class="dot-spend"><span>使うために確保</span><strong id="assetSpendReservedValue">—</strong><small>学費・購入など予定支出分</small></article>
+          <article class="dot-net"><span>実質残る資産</span><strong id="assetNetValue">—</strong><small>現在資産 − 使うために確保</small></article>
+          <article class="dot-keep"><span>手元に残す貯金</span><strong id="assetKeepReservedValue">—</strong><small>残す目標の確保合計</small></article>
+          <article class="dot-free"><span>自由に使える資産</span><strong id="assetAvailableValue">—</strong><small>現在資産 − 全確保額</small></article>
         </div>
         <button class="secondary-button" id="openReservesFromAssets" type="button">確保の内訳を詳しく見る</button>
       </section>
     </main>
 
-    <button class="fab" id="addTransaction" aria-label="明細を追加">＋</button>
+    <button class="fab" id="addTransaction" aria-label="明細を追加">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+    </button>
+
     <nav class="bottom-nav" aria-label="メインナビゲーション">
-      <button class="active" data-view="household"><svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-7h6v7"/></svg><span>家計</span></button>
-      <button data-view="reserves"><svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M4 10h16M10 10v10"/></svg><span>確保</span></button>
-      <button data-view="goals"><svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="m12 4 1.2 2.6L16 7.8l-2.8 1.2L12 12l-1.2-3L8 7.8l2.8-1.2Z"/></svg><span>目標</span></button>
-      <button data-view="analysis"><svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>分析</span></button>
-      <button data-view="assets"><svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18M16 15h2"/><path d="M6 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/></svg><span>資産</span></button>
+      <button class="active" data-view="household">
+        <svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 20z"/><path d="M9.5 21.5v-7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v7"/></svg>
+        <span>家計</span>
+      </button>
+      <button data-view="reserves">
+        <svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9.5h18"/><path d="M9.5 9.5V20"/></svg>
+        <span>確保</span>
+      </button>
+      <button data-view="goals">
+        <svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
+        <span>目標</span>
+      </button>
+      <button data-view="analysis">
+        <svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.7A9 9 0 0 1 20.3 8.5L15.5 8.5z"/></svg>
+        <span>分析</span>
+      </button>
+      <button data-view="assets">
+        <svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M3 9.5h18"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/></svg>
+        <span>資産</span>
+      </button>
     </nav>
 
     <dialog id="transactionDialog"><form method="dialog" id="transactionForm" class="modal">
-      <div class="modal-header"><h2 id="transactionDialogTitle">明細を追加</h2><button class="close" type="button" formnovalidate onclick="this.closest('dialog').close()" aria-label="閉じる">×</button></div>
+      <div class="modal-header">
+        <h2 id="transactionDialogTitle">明細を追加</h2>
+        <button class="close" type="button" formnovalidate onclick="this.closest('dialog').close()" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
       <input type="hidden" id="transactionId" />
       <div class="type-switch"><button type="button" class="selected" data-type="expense">支出</button><button type="button" data-type="income">収入</button></div>
       <label>金額<input id="amount" type="number" min="1" inputmode="numeric" placeholder="0" required /><span>円</span></label>
@@ -155,7 +302,10 @@
     </form></dialog>
 
     <dialog id="goalDialog"><form method="dialog" id="goalForm" class="modal">
-      <div class="modal-header"><h2>目標を追加</h2><button class="close" type="button" formnovalidate onclick="this.closest('dialog').close()" aria-label="閉じる">×</button></div>
+      <div class="modal-header">
+        <h2>目標を追加</h2>
+        <button class="close" type="button" formnovalidate onclick="this.closest('dialog').close()" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
       <input type="hidden" id="goalId" />
       <label>お金の性質<select id="goalPurposeInput"><option value="spend">使うために確保（学費・旅行・購入など）</option><option value="keep">手元に残す貯金（防衛資金・貯蓄）</option><option value="restore">赤字を回復する</option></select></label>
       <label>名前<input id="goalNameInput" maxlength="24" placeholder="例：学費・旅行資金・生活防衛" /></label>
@@ -172,7 +322,10 @@
     </form></dialog>
 
     <dialog id="moneyDialog"><form method="dialog" id="moneyForm" class="modal">
-      <div class="modal-header"><h2>予算と資産を設定</h2><button class="close" type="button" formnovalidate onclick="this.closest('dialog').close()" aria-label="閉じる">×</button></div>
+      <div class="modal-header">
+        <h2>予算と資産を設定</h2>
+        <button class="close" type="button" formnovalidate onclick="this.closest('dialog').close()" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
       <p class="settings-note">資産額は今日時点の残高です。入力しても、今月の収入・支出には含まれません。</p>
       <label><span id="budgetMonthLabel" style="position:static;color:inherit;font-size:inherit">今月の支出予算</span> <small>月ごとに保存</small><input id="monthlyBudgetInput" type="number" min="0" inputmode="numeric" placeholder="例：50000" /><span>円</span></label>
       <button type="button" class="budget-guide-toggle" id="budgetGuideToggle" aria-expanded="true"><span>予算の決め方ガイド（過去実績・目標から目安）</span><span id="budgetGuideArrow">▴</span></button>
@@ -190,7 +343,10 @@
     </form></dialog>
 
     <dialog id="settingsDialog"><form method="dialog" class="modal">
-      <div class="modal-header"><h2>設定・データ管理</h2><button class="close" type="button" formnovalidate onclick="this.closest('dialog').close()" aria-label="閉じる">×</button></div>
+      <div class="modal-header">
+        <h2>設定・データ管理</h2>
+        <button class="close" type="button" formnovalidate onclick="this.closest('dialog').close()" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
       <p class="settings-note">データはこの端末のブラウザ内に保存されています。</p>
       <div class="theme-picker">
         <p>外観モード</p>
@@ -205,6 +361,6 @@
       <label class="import-label">バックアップを復元<input id="importInput" type="file" accept="application/json" /></label>
       <button class="danger-button" id="clearData" type="button">すべてのデータを削除</button>
     </form></dialog>
-    <script src="app.js?v=28"></script>
+    <script src="app.js?v=30"></script>
   </body>
 </html>

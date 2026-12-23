@@ -159,7 +159,45 @@ function categoryOptions(type, selected = '') {
   $('category').innerHTML = names.map(name => `<option value="${escapeHtml(name)}" ${name === selected ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('') + '<option value="__new__">＋ 新しいカテゴリを追加</option>';
   toggleNewCategory();
 }
-function iconFor(category) { return Object.values(categories).flat().find(([name]) => name === category)?.[1] || '◌'; }
+const categoryIcons = {
+  '食費': { color: '#f97316', svg: '<path d="M4 3v7a3 3 0 0 0 6 0V3"/><path d="M7 3v18"/><path d="M16 3v18"/><path d="M16 3c2.8 0 4 2.2 4 5.5S18.8 14 16 14"/>' },
+  '日用品': { color: '#14b8a6', svg: '<path d="M6 8h12l-1 12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>' },
+  '交通': { color: '#3b82f6', svg: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14"/><circle cx="8.5" cy="14" r="1" fill="currentColor"/><circle cx="15.5" cy="14" r="1" fill="currentColor"/><path d="m8 17-2 4M16 17l2 4"/>' },
+  '趣味': { color: '#8b5cf6', svg: '<path d="M12 3l1.9 4.7L19 9.5l-4.2 3.1 1.3 5L12 14.8 7.9 17.6l1.3-5L5 9.5l5.1-1.8z"/>' },
+  '交際': { color: '#ec4899', svg: '<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M8 5c0-1 .8-1.5.8-2.5M12 5c0-1 .8-1.5.8-2.5"/>' },
+  '固定費': { color: '#6366f1', svg: '<path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 20z"/><path d="M9.5 21.5v-6.5h5v6.5"/>' },
+  '医療': { color: '#ef4444', svg: '<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M9 5V3.5A1.5 1.5 0 0 1 10.5 2h3A1.5 1.5 0 0 1 15 3.5V5"/><path d="M12 9v7M8.5 12.5h7"/>' },
+  '給与': { color: '#10b981', svg: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 5v2"/><path d="M3 12.5h18"/>' },
+  '副収入': { color: '#06b6d4', svg: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>' },
+  'おこづかい': { color: '#f59e0b', svg: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M12 8H8.5a2 2 0 1 1 0-4C11 4 12 8 12 8zM12 8h3.5a2 2 0 1 0 0-4C13 4 12 8 12 8z"/>' },
+  'その他': { color: '#64748b', svg: '<circle cx="6" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="18" cy="12" r="1.5" fill="currentColor"/>' }
+};
+const fallbackPalette = ['#0ea5e9', '#a855f7', '#f43f5e', '#10b981', '#eab308', '#6366f1', '#ec4899', '#14b8a6'];
+
+function categoryMeta(category = '') {
+  if (categoryIcons[category]) return categoryIcons[category];
+  let hash = 0;
+  for (let i = 0; i < category.length; i++) hash = (hash * 31 + category.charCodeAt(i)) >>> 0;
+  const color = fallbackPalette[hash % fallbackPalette.length];
+  return {
+    color,
+    svg: '<path d="M4 10V5a1 1 0 0 1 1-1h5l9.3 9.3a2 2 0 0 1 0 2.8l-3.2 3.2a2 2 0 0 1-2.8 0z"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/>'
+  };
+}
+
+function categoryIconHtml(category, small = false) {
+  const { color, svg } = categoryMeta(category);
+  return `<span class="category-icon${small ? ' sm' : ''}" style="--cat-color:${color}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${svg}</svg></span>`;
+}
+
+function shortYen(value) {
+  const abs = Math.abs(value);
+  const sign = value < 0 ? '-' : '';
+  if (abs >= 100000000) return `${sign}¥${(abs / 100000000).toFixed(1).replace(/\.0$/, '')}億`;
+  if (abs >= 10000) return `${sign}¥${(abs / 10000).toFixed(abs >= 100000 ? 0 : 1).replace(/\.0$/, '')}万`;
+  return `${sign}¥${Math.round(abs).toLocaleString('ja-JP')}`;
+}
+
 function netOf(items) { return items.reduce((sum, t) => sum + (t.type === 'income' ? amountOf(t.amount) : -amountOf(t.amount)), 0); }
 
 function budgetFor(month) {
@@ -352,6 +390,23 @@ function renderGoals() {
   const container = $('goalList');
   const allocation = goalAllocationMap();
   const goals = [...data.goals].sort((a, b) => (priorityOrder[a.priority] ?? 2) - (priorityOrder[b.priority] ?? 2) || String(a.deadline || '').localeCompare(String(b.deadline || '')));
+
+  const activeGoals = goals.filter(g => !g.spentTransactionId);
+  const monthlySum = activeGoals
+    .filter(g => g.fundingMode === 'fixed')
+    .reduce((sum, g) => sum + Math.max(0, amountOf(g.monthlyAmount)), 0);
+  const reservedSum = activeGoals
+    .filter(g => g.type === 'save')
+    .reduce((sum, g) => sum + goalMetrics(g, allocation).reserved, 0);
+
+  const summaryStrip = $('goalsSummaryStrip');
+  if (summaryStrip) {
+    summaryStrip.hidden = goals.length === 0;
+    $('goalsActiveCount').textContent = `${activeGoals.length}件`;
+    $('goalsMonthlySum').textContent = yen(monthlySum);
+    $('goalsReservedSum').textContent = yen(reservedSum);
+  }
+
   container.innerHTML = goals.map(goal => {
     const { target, gross, partialSpent, reserved, ratio } = goalMetrics(goal, allocation);
     const purpose = goalPurpose(goal);
@@ -369,8 +424,9 @@ function renderGoals() {
       : `${yen(reserved)} <small>/ ${yen(target)}${partialSpent ? `（累計 ${yen(gross)} · 使用 ${yen(partialSpent)}）` : ''}</small>`;
     const showPriority = goal.fundingMode !== 'lump' && !spent;
     const showUse = goal.type === 'save' && !spent;
-    return `<article class="goal-item" data-goal-card="${goal.id}">
-      <div>
+    const pctText = spent ? '完了' : `${Math.round(ratio)}%`;
+    return `<article class="goal-item kind-${purpose}" data-goal-card="${goal.id}">
+      <div class="goal-item-head">
         <div>
           <strong>${escapeHtml(goal.name)}</strong>
           <div class="goal-badges">
@@ -378,18 +434,23 @@ function renderGoals() {
             <span class="goal-badge mode">${escapeHtml(modeDetailLabel(goal))}</span>
           </div>
         </div>
-        <div class="goal-actions">
-          ${showPriority ? `<button class="priority-button" data-goal-id="${goal.id}">優先度：${priorityLabels[goal.priority] || '通常'} ▾</button>` : ''}
-          ${showUse ? `<button class="goal-use-button" data-use-goal-id="${goal.id}">使う</button>` : ''}
-          <button class="goal-edit-button" data-edit-goal-id="${goal.id}" aria-label="${escapeHtml(goal.name)}を編集">編集</button>
-          <button class="goal-delete-button" data-delete-goal-id="${goal.id}" aria-label="${escapeHtml(goal.name)}を削除">削除</button>
-        </div>
+        <span class="goal-pct ${purpose}">${pctText}</span>
       </div>
       <div class="goal-submeta">
         <span>${status}${deadlineLabel}</span>
         <b>${amountLine}</b>
       </div>
       <div class="progress-track"><i style="width:${ratio}%"></i></div>
+      <div class="goal-item-foot">
+        <div class="goal-actions">
+          ${showPriority ? `<button class="priority-button" data-goal-id="${goal.id}">優先度：${priorityLabels[goal.priority] || '通常'} ▾</button>` : ''}
+        </div>
+        <div class="goal-actions">
+          ${showUse ? `<button class="goal-use-button" data-use-goal-id="${goal.id}">使う</button>` : ''}
+          <button class="goal-edit-button" data-edit-goal-id="${goal.id}" aria-label="${escapeHtml(goal.name)}を編集">編集</button>
+          <button class="goal-delete-button" data-delete-goal-id="${goal.id}" aria-label="${escapeHtml(goal.name)}を削除">削除</button>
+        </div>
+      </div>
     </article>`;
   }).join('');
   $('goalEmpty').hidden = data.goals.length > 0;
@@ -512,13 +573,54 @@ function assetStats() {
   return { current: Number(a.total) + netOf(future), opening: Number(a.total) - change, change, a };
 }
 
+let assetTrendPoints = [];
+
+function formatTrendDate(dateStr) {
+  if (dateStr.length === 4) return `${dateStr}年`;
+  if (dateStr.length === 7) return formatMonth(dateStr);
+  return dateStr.replaceAll('-', '/');
+}
+
+function setAssetInspectIndex(idx) {
+  if (!assetTrendPoints.length) return;
+  const clamped = Math.max(0, Math.min(assetTrendPoints.length - 1, idx));
+  const pt = assetTrendPoints[clamped];
+  const xPct = (pt.x / 320) * 100;
+  const yPct = (pt.y / 140) * 100;
+  const crosshair = $('assetCrosshair');
+  const dot = $('assetPointDot');
+  crosshair.style.left = `${xPct.toFixed(2)}%`;
+  crosshair.hidden = false;
+  dot.style.left = `${xPct.toFixed(2)}%`;
+  dot.style.top = `${yPct.toFixed(2)}%`;
+  dot.hidden = false;
+  $('assetInspectDate').textContent = `${formatTrendDate(pt.date)} 時点`;
+  $('assetInspectValue').textContent = yen(pt.value);
+}
+
+function clearAssetInspect() {
+  $('assetCrosshair').hidden = true;
+  $('assetPointDot').hidden = true;
+  if (assetTrendPoints.length) {
+    $('assetInspectDate').textContent = 'グラフをタップして日別の残高を確認';
+    $('assetInspectValue').textContent = '';
+  } else {
+    $('assetInspectDate').textContent = '資産を設定すると推移が表示されます';
+    $('assetInspectValue').textContent = '';
+  }
+}
+
 function renderAssetTrend() {
   const stats = assetStats();
+  const deltaEl = $('assetRangeDelta');
   if (!stats) {
+    assetTrendPoints = [];
     $('assetTrendLine').setAttribute('d', '');
     $('assetTrendArea').setAttribute('d', '');
     $('assetTrendPeriod').textContent = '資産を設定すると表示されます';
-    ['assetTrendStart', 'assetTrendMiddle', 'assetTrendEnd'].forEach(id => $(id).textContent = '—');
+    ['assetTrendStart', 'assetTrendMiddle', 'assetTrendEnd', 'assetTrendMax', 'assetTrendMidY', 'assetTrendMin'].forEach(id => $(id).textContent = '—');
+    if (deltaEl) deltaEl.hidden = true;
+    clearAssetInspect();
     return;
   }
   const start = new Date(`${stats.a.startDate}T00:00:00`);
@@ -547,18 +649,41 @@ function renderAssetTrend() {
   const min = Math.min(...values.map(v => v.value));
   const max = Math.max(...values.map(v => v.value));
   const spread = max - min || 1;
-  const points = values.map((v, i) => `${i ? 'L' : 'M'}${(i / Math.max(1, values.length - 1) * 320).toFixed(1)} ${(112 - (v.value - min) / spread * 94).toFixed(1)}`).join(' ');
+  assetTrendPoints = values.map((v, i) => ({
+    date: v.date,
+    value: v.value,
+    x: values.length === 1 ? 160 : (i / (values.length - 1)) * 320,
+    y: 120 - ((v.value - min) / spread) * 98
+  }));
+  const points = assetTrendPoints.map((pt, i) => `${i ? 'L' : 'M'}${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
+  const areaPath = assetTrendPoints.length === 1
+    ? `M0 ${assetTrendPoints[0].y.toFixed(1)} L320 ${assetTrendPoints[0].y.toFixed(1)} L320 138 L0 138 Z`
+    : `${points} L320 138 L0 138 Z`;
   const tick = v => {
     if (v.date.length === 4) return `${v.date}年`;
     const [y, m, d] = v.date.split('-');
     return d ? `${Number(m)}/${Number(d)}` : `${Number(m)}月`;
   };
-  $('assetTrendLine').setAttribute('d', points);
-  $('assetTrendArea').setAttribute('d', `${points} L320 130 L0 130 Z`);
+  $('assetTrendLine').setAttribute('d', assetTrendPoints.length === 1 ? `M0 ${assetTrendPoints[0].y.toFixed(1)} L320 ${assetTrendPoints[0].y.toFixed(1)}` : points);
+  $('assetTrendArea').setAttribute('d', areaPath);
   $('assetTrendPeriod').textContent = `${values[0].date.replaceAll('-', '/')} 〜 ${values.at(-1).date.replaceAll('-', '/')}`;
+  $('assetTrendMax').textContent = shortYen(max);
+  $('assetTrendMidY').textContent = shortYen((max + min) / 2);
+  $('assetTrendMin').textContent = shortYen(min);
   $('assetTrendStart').textContent = tick(values[0]);
   $('assetTrendMiddle').textContent = tick(values[Math.floor((values.length - 1) / 2)]);
   $('assetTrendEnd').textContent = tick(values.at(-1));
+
+  if (deltaEl && values.length >= 1) {
+    const firstVal = values[0].value;
+    const lastVal = values.at(-1).value;
+    const diff = lastVal - firstVal;
+    const pct = firstVal > 0 ? ` (${diff >= 0 ? '+' : ''}${(diff / firstVal * 100).toFixed(1)}%)` : '';
+    deltaEl.hidden = false;
+    deltaEl.textContent = `期間比 ${diff >= 0 ? '+' : '−'}${yen(Math.abs(diff))}${pct}`;
+  }
+
+  clearAssetInspect();
   document.querySelectorAll('#assetRangeControl button').forEach(b => b.classList.toggle('active', b.dataset.range === String(assetRange)));
 }
 
@@ -596,6 +721,33 @@ function daysRemainingInMonth(month) {
   return Math.max(1, lastDay - todayDay + 1);
 }
 
+function renderCategoryDonut(entries, totalExpense) {
+  const wrap = $('categoryDonutWrap');
+  const svg = $('categoryDonutSvg');
+  if (!wrap || !svg) return;
+  if (!entries.length || totalExpense <= 0) {
+    wrap.hidden = true;
+    svg.innerHTML = '';
+    return;
+  }
+  wrap.hidden = false;
+  $('donutTotalValue').textContent = yen(totalExpense);
+  const radius = 66;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+  const gap = entries.length > 1 ? 2.5 : 0;
+  const segments = entries.map(([name, amount]) => {
+    const share = amount / totalExpense;
+    const rawLen = share * circumference;
+    const drawLen = Math.max(2, rawLen - gap);
+    const { color } = categoryMeta(name);
+    const seg = `<circle class="donut-seg" cx="90" cy="90" r="${radius}" stroke="${color}" stroke-dasharray="${drawLen.toFixed(2)} ${(circumference - drawLen).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"/>`;
+    offset += rawLen;
+    return seg;
+  }).join('');
+  svg.innerHTML = `<circle class="donut-track" cx="90" cy="90" r="${radius}"/>${segments}`;
+}
+
 function renderAnalysis() {
   const current = currentMonth();
   const budgetMonths = Object.keys(data.budgets || {}).filter(m => amountOf(data.budgets[m]) > 0);
@@ -610,10 +762,32 @@ function renderAnalysis() {
   $('analysisMonthSelect').innerHTML = months.map(month => `<option value="${month}" ${month === analysisMonth ? 'selected' : ''}>${formatMonth(month)}</option>`).join('');
   $('analysisMonth').textContent = `${formatMonth(analysisMonth)}の収支を振り返ります。`;
   $('analysisExpenseLabel').textContent = `${formatMonth(analysisMonth)}の支出`;
-  $('monthlyAnalysisList').innerHTML = months.slice(0, 6).map(month => {
+
+  const recentMonths = months.slice(0, 6);
+  const chronoMonths = [...recentMonths].reverse();
+  const barData = chronoMonths.map(month => ({ month, ...monthStats(month) }));
+  const maxBarVal = Math.max(1, ...barData.flatMap(d => [d.income, d.expense]));
+  const barChartEl = $('monthlyBarChart');
+  if (barChartEl) {
+    barChartEl.innerHTML = barData.map(d => {
+      const incH = d.income > 0 ? Math.max(6, Math.round(d.income / maxBarVal * 76)) : 4;
+      const expH = d.expense > 0 ? Math.max(6, Math.round(d.expense / maxBarVal * 76)) : 4;
+      const mLabel = `${Number(d.month.split('-')[1])}月`;
+      return `<button type="button" class="bar-col ${d.month === analysisMonth ? 'active' : ''}" data-analysis-month="${d.month}" aria-label="${formatMonth(d.month)}を表示">
+        <div class="bar-pair">
+          <i class="bar-inc" style="height:${incH}px" title="収入 ${yen(d.income)}"></i>
+          <i class="bar-exp" style="height:${expH}px" title="支出 ${yen(d.expense)}"></i>
+        </div>
+        <span>${mLabel}</span>
+      </button>`;
+    }).join('');
+  }
+
+  $('monthlyAnalysisList').innerHTML = recentMonths.map(month => {
     const stats = monthStats(month);
     return `<button class="monthly-analysis-item ${month === analysisMonth ? 'active' : ''}" data-analysis-month="${month}"><span>${formatMonth(month)}</span><b class="${stats.balance < 0 ? 'negative' : ''}">${stats.balance >= 0 ? '+' : ''}${yen(stats.balance)}</b></button>`;
   }).join('');
+
   $('analysisExpense').textContent = yen(expense);
   $('analysisBudget').textContent = budget
     ? `予算 ${yen(budget)}（${Math.round(expense / budget * 100)}%）· ${expense > budget ? yen(expense - budget) + ' オーバー' : '残り ' + yen(budget - expense)}`
@@ -623,19 +797,55 @@ function renderAnalysis() {
   if (prevStats.expense > 0) {
     const diff = expense - prevStats.expense;
     compareEl.hidden = false;
-    compareEl.textContent = `先月（${yen(prevStats.expense)}）比：${diff === 0 ? '±¥0' : (diff > 0 ? '+' : '−') + yen(Math.abs(diff))}`;
+    compareEl.textContent = `先月比 ${diff === 0 ? '±¥0' : (diff > 0 ? '+' : '−') + yen(Math.abs(diff))}`;
   } else {
     compareEl.hidden = true;
   }
   $('analysisBudgetProgress').style.width = budget ? `${Math.min(100, expense / budget * 100)}%` : '0%';
   $('analysisTotal').textContent = expense ? `合計 ${yen(expense)}` : '—';
+
+  renderCategoryDonut(entries, expense);
+
   $('categoryAnalysis').innerHTML = entries.length
-    ? entries.map(([name, amount]) => `<article><div><span>${iconFor(name)} ${escapeHtml(name)}</span><small>${Math.round(amount / expense * 100)}%</small></div><b>${yen(amount)}</b></article>`).join('')
+    ? entries.map(([name, amount]) => {
+      const pct = Math.round(amount / expense * 100);
+      const { color } = categoryMeta(name);
+      return `<article>
+        <div class="analysis-row-left">
+          ${categoryIconHtml(name, true)}
+          <div class="analysis-row-meta">
+            <div class="analysis-row-top">
+              <strong>${escapeHtml(name)}</strong>
+              <b>${yen(amount)}</b>
+            </div>
+            <div class="analysis-row-sub">
+              <div class="cat-meter"><i style="width:${pct}%;--cat-color:${color}"></i></div>
+              <small>${pct}%</small>
+            </div>
+          </div>
+        </div>
+      </article>`;
+    }).join('')
     : '<p class="goal-note">この月の支出を入力すると、カテゴリ別に表示されます。</p>';
+
   const largest = [...expenses].sort((a, b) => amountOf(b.amount) - amountOf(a.amount)).slice(0, 5);
   $('largeExpenses').innerHTML = largest.length
-    ? largest.map(t => `<article><div><span>${escapeHtml(t.memo) || escapeHtml(t.category)}</span><small>${escapeHtml(t.category)} · ${t.date.replaceAll('-', '/')}</small></div><b>${yen(t.amount)}</b></article>`).join('')
+    ? largest.map(t => `<article>
+        <div class="analysis-row-left">
+          ${categoryIconHtml(t.category, true)}
+          <div class="analysis-row-meta">
+            <div class="analysis-row-top">
+              <strong>${escapeHtml(t.memo) || escapeHtml(t.category)}</strong>
+              <b>${yen(t.amount)}</b>
+            </div>
+            <div class="analysis-row-sub">
+              <small>${escapeHtml(t.category)} · ${t.date.replaceAll('-', '/')}</small>
+            </div>
+          </div>
+        </div>
+      </article>`).join('')
     : '<p class="goal-note">大きな支出はまだありません。</p>';
+
   const top = entries[0];
   const deficit = Number.isFinite(balance) && balance < 0;
   $('analysisInsight').textContent = !records.length
@@ -708,18 +918,32 @@ function render() {
 
   const budget = budgetFor(month);
   $('budgetCardTitle').textContent = month === monthValue() ? '今月の予算' : `${Number(month.split('-')[1])}月の予算`;
-  $('budgetValue').textContent = budget ? `${yen(expense)} / ${yen(budget)}` : '未設定';
+  const miniTrack = $('budgetMiniTrack');
+  const miniBar = $('budgetMiniBar');
   if (budget) {
     const rem = budget - expense;
+    const pct = Math.min(100, expense / budget * 100);
+    if (miniTrack && miniBar) {
+      miniTrack.hidden = false;
+      miniBar.style.width = `${pct}%`;
+      miniBar.classList.toggle('over', rem < 0);
+    }
     if (rem >= 0) {
+      $('budgetValue').textContent = `残り ${yen(rem)}`;
+      $('budgetValue').classList.remove('negative');
       const remDays = month === monthValue() ? daysRemainingInMonth(month) : 0;
       $('budgetNote').textContent = remDays > 0
-        ? `残り ${yen(rem)} · 1日 ${yen(Math.floor(rem / remDays))}`
-        : `残り ${yen(rem)}`;
+        ? `予算 ${yen(budget)} · 1日 ${yen(Math.floor(rem / remDays))}`
+        : `予算 ${yen(budget)}（${Math.round(expense / budget * 100)}%使用）`;
     } else {
-      $('budgetNote').textContent = `${yen(-rem)} オーバー`;
+      $('budgetValue').textContent = `${yen(-rem)} 超過`;
+      $('budgetValue').classList.add('negative');
+      $('budgetNote').textContent = `予算 ${yen(budget)} / 支出 ${yen(expense)}`;
     }
   } else {
+    if (miniTrack) miniTrack.hidden = true;
+    $('budgetValue').textContent = '未設定';
+    $('budgetValue').classList.remove('negative');
     $('budgetNote').textContent = '支出の上限を決めましょう';
   }
 
@@ -735,12 +959,6 @@ function render() {
   renderAnalysis();
   renderBackupStatus();
 
-  const expenses = list.filter(t => t.type === 'expense');
-  const totalByCategory = {};
-  expenses.forEach(t => totalByCategory[t.category] = (totalByCategory[t.category] || 0) + amountOf(t.amount));
-  const top = Object.entries(totalByCategory).sort((a, b) => b[1] - a[1])[0];
-  $('topCategory').textContent = top?.[0] || '—';
-  $('topCategoryAmount').textContent = yen(top?.[1] || 0);
   $('transactionCount').textContent = `${list.length}件`;
 
   renderGoals();
@@ -764,12 +982,14 @@ function render() {
     const rows = items.map(t => {
       const linkedGoal = t.goalId ? data.goals.find(g => g.id === t.goalId) : null;
       const goalTag = linkedGoal ? ` · ${escapeHtml(linkedGoal.name)}${t.goalAction === 'partial' ? 'から一部使用' : ''}` : '';
-      return `<article class="transaction" data-id="${t.id}"><span class="category-icon">${iconFor(t.category)}</span><div class="transaction-info"><strong>${escapeHtml(t.memo) || escapeHtml(t.category)}</strong><span>${escapeHtml(t.category)}${goalTag}</span></div><span class="transaction-amount ${t.type}">${t.type === 'income' ? '+' : '−'}${yen(t.amount)}</span></article>`;
+      return `<article class="transaction" data-id="${t.id}">${categoryIconHtml(t.category)}<div class="transaction-info"><strong>${escapeHtml(t.memo) || escapeHtml(t.category)}</strong><span>${escapeHtml(t.category)}${goalTag}</span></div><span class="transaction-amount ${t.type}">${t.type === 'income' ? '+' : '−'}${yen(t.amount)}</span></article>`;
     }).join('');
     return `<div class="tx-group"><div class="tx-group-header"><span>${escapeHtml(dateLabel)}</span><span>${dayNetLabel}</span></div><div class="tx-group-card">${rows}</div></div>`;
   }).join('');
   $('emptyState').hidden = visible.length > 0;
-  $('filterButton').textContent = (filter === 'all' ? 'すべて' : filter === 'income' ? '収入' : '支出') + ' ▾';
+  const filterText = filter === 'all' ? 'すべて' : filter === 'income' ? '収入' : '支出';
+  if ($('filterLabel')) $('filterLabel').textContent = filterText;
+  else $('filterButton').textContent = filterText + ' ▾';
 }
 
 function escapeHtml(str = '') {
@@ -1161,12 +1381,14 @@ $('spendReserveList').onclick = handleGoalActionClick;
 $('keepReserveList').onclick = handleGoalActionClick;
 
 $('analysisMonthSelect').onchange = e => { analysisMonth = e.target.value; renderAnalysis(); };
-$('monthlyAnalysisList').onclick = e => {
+function handleAnalysisMonthPick(e) {
   const button = e.target.closest('[data-analysis-month]');
   if (!button) return;
   analysisMonth = button.dataset.analysisMonth;
   renderAnalysis();
-};
+}
+$('monthlyAnalysisList').onclick = handleAnalysisMonthPick;
+$('monthlyBarChart')?.addEventListener('click', handleAnalysisMonthPick);
 
 $('addDeficitRecovery').onclick = () => {
   const stats = monthStats(analysisMonth);
@@ -1188,6 +1410,31 @@ $('assetRangeControl').onclick = e => {
   assetRange = button.dataset.range;
   renderAssetTrend();
 };
+
+const assetTrendSvg = $('assetTrendSvg');
+if (assetTrendSvg) {
+  let draggingTrend = false;
+  const inspectFromClientX = clientX => {
+    if (!assetTrendPoints.length) return;
+    const rect = assetTrendSvg.getBoundingClientRect();
+    if (!rect.width) return;
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const idx = Math.round(ratio * (assetTrendPoints.length - 1));
+    setAssetInspectIndex(idx);
+  };
+  assetTrendSvg.addEventListener('pointerdown', e => {
+    if (!assetTrendPoints.length) return;
+    draggingTrend = true;
+    assetTrendSvg.setPointerCapture?.(e.pointerId);
+    inspectFromClientX(e.clientX);
+  });
+  assetTrendSvg.addEventListener('pointermove', e => {
+    if (!draggingTrend && e.pointerType !== 'mouse') return;
+    if (draggingTrend || e.buttons === 1) inspectFromClientX(e.clientX);
+  });
+  assetTrendSvg.addEventListener('pointerup', () => { draggingTrend = false; });
+  assetTrendSvg.addEventListener('pointercancel', () => { draggingTrend = false; });
+}
 
 let budgetGuideMonth = '';
 let budgetGuideCtx = null;
@@ -1542,6 +1789,6 @@ $('clearData').onclick = () => {
 
 $('analyticsButton')?.addEventListener('click', () => setView('analysis'));
 document.querySelectorAll('.bottom-nav button').forEach(button => button.onclick = () => setView(button.dataset.view));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
 $('monthInput').value = monthValue();
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
