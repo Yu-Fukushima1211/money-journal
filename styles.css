@@ -68,11 +68,13 @@ body[data-appearance="dark"] {
 html {
   -webkit-text-size-adjust: 100%;
   background: var(--bg);
+  overflow-x: clip;
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
+  overflow-x: clip;
   background:
     radial-gradient(120% 420px at 50% -80px, color-mix(in srgb, var(--tint) 11%, var(--bg-top)) 0%, transparent 72%),
     var(--bg);
@@ -110,9 +112,10 @@ body {
 }
 
 .app-shell {
+  width: 100%;
   max-width: 560px;
   margin: 0 auto;
-  padding: calc(14px + env(safe-area-inset-top)) 16px calc(116px + env(safe-area-inset-bottom));
+  padding: calc(14px + env(safe-area-inset-top)) 16px calc(154px + env(safe-area-inset-bottom));
 }
 
 .app-header {
@@ -514,11 +517,13 @@ select {
 
 .goal-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   margin-top: 16px;
 }
 
 .goal-item {
+  min-width: 0;
   border-top: 1px solid var(--separator);
   padding-top: 15px;
 }
@@ -762,14 +767,21 @@ body[data-appearance="dark"] .goal-badge.keep {
 
 .transaction-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   margin-top: 12px;
+}
+
+.tx-group {
+  min-width: 0;
+  width: 100%;
 }
 
 .tx-group-header {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 8px;
   padding: 0 6px 6px;
   font-size: 11px;
   font-weight: 700;
@@ -779,9 +791,12 @@ body[data-appearance="dark"] .goal-badge.keep {
 .tx-group-header span:last-child {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+  flex-shrink: 0;
 }
 
 .tx-group-card {
+  min-width: 0;
+  width: 100%;
   padding: 2px 14px;
   overflow: hidden;
 }
@@ -790,6 +805,8 @@ body[data-appearance="dark"] .goal-badge.keep {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
+  min-width: 0;
   padding: 12px 0;
   border-bottom: 1px solid var(--separator);
   cursor: pointer;
@@ -867,6 +884,7 @@ body[data-appearance="dark"] .category-icon {
   font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .transaction-amount.expense {
@@ -1084,11 +1102,13 @@ body[data-view="assets"] .transactions-section {
 
 .reserve-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   margin-top: 14px;
 }
 
 .reserve-item {
+  min-width: 0;
   border-top: 1px solid var(--separator);
   padding-top: 14px;
 }
@@ -1406,6 +1426,7 @@ body[data-view="assets"] .transactions-section {
 
 .analysis-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin-top: 8px;
 }
 
@@ -1414,6 +1435,7 @@ body[data-view="assets"] .transactions-section {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   padding: 11px 0;
   border-bottom: 1px solid var(--separator);
   font-size: 13px;
@@ -1442,11 +1464,13 @@ body[data-view="assets"] .transactions-section {
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
+  min-width: 0;
 }
 
 .analysis-row-top strong {
   font-size: 13px;
   font-weight: 600;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1456,6 +1480,7 @@ body[data-view="assets"] .transactions-section {
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .analysis-row-sub {
