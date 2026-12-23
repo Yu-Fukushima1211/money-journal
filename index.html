@@ -3,173 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#163b2f" />
+    <meta name="theme-color" content="#eef1f6" id="themeColorMeta" />
     <meta name="description" content="毎日の収支と貯金目標をひとつにまとめるアプリ" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon.svg" />
-    <link rel="stylesheet" href="styles.css?v=27" />
-    <style>.planning-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:15px 0}.planning-grid article{background:#fff;border:1px solid #e9e9e3;border-radius:17px;padding:15px}.planning-grid .section-heading{align-items:start}.planning-grid span,.planning-grid small{font-size:10px;color:#6d8078;display:block}.planning-grid strong{font-size:15px;display:block;margin:7px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.planning-grid small{line-height:1.35}.goal-list{display:grid;gap:12px;margin-top:15px}.goal-item{border-top:1px solid #e9e9e3;padding-top:12px}.goal-item>div:first-child{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.goal-item strong{font-size:13px}.goal-item span,.goal-item b small{font-size:10px;color:#6d8078;font-weight:400}.goal-item b{font-size:13px;white-space:nowrap}.goal-item .progress-track{margin-top:9px;height:7px}</style>
-    <style>
-      [hidden]{display:none!important}
-      .close{width:36px;height:36px;display:grid;place-items:center;border-radius:8px}
-      .close:focus-visible{outline:2px solid #77b8db;outline-offset:2px}
-      .secondary-view{margin-top:20px}
-      .view-note{color:#6d8078;font-size:12px;line-height:1.6}
-      .asset-main{margin:16px 0;background:#163b2f;color:#fff;padding:21px;border-radius:20px}
-      .asset-main span,.asset-main small{display:block;font-size:11px;color:#c5d7cf}
-      .asset-main strong{display:block;font-size:28px;margin:6px 0}
-      .analysis-list{display:grid;gap:8px;margin-top:18px}
-      .analysis-list article{display:flex;justify-content:space-between;background:#fff;border:1px solid #e9e9e3;border-radius:13px;padding:14px;font-size:13px}
-      body[data-view="reserves"] .period-bar,
-      body[data-view="reserves"] .hero-card,
-      body[data-view="reserves"] .planning-grid,
-      body[data-view="reserves"] .saving-card,
-      body[data-view="reserves"] .summary-grid,
-      body[data-view="reserves"] .transactions-section,
-      body[data-view="goals"] .period-bar,
-      body[data-view="goals"] .hero-card,
-      body[data-view="goals"] .planning-grid,
-      body[data-view="goals"] .summary-grid,
-      body[data-view="goals"] .transactions-section,
-      body[data-view="analysis"] .period-bar,
-      body[data-view="analysis"] .hero-card,
-      body[data-view="analysis"] .planning-grid,
-      body[data-view="analysis"] .saving-card,
-      body[data-view="analysis"] .summary-grid,
-      body[data-view="analysis"] .transactions-section,
-      body[data-view="assets"] .period-bar,
-      body[data-view="assets"] .hero-card,
-      body[data-view="assets"] .planning-grid,
-      body[data-view="assets"] .saving-card,
-      body[data-view="assets"] .summary-grid,
-      body[data-view="assets"] .transactions-section{display:none}
-      body[data-view="assets"] #assetsView .summary-grid{display:grid}
-      .bottom-nav{height:calc(64px + env(safe-area-inset-bottom));padding:7px max(8px,calc((100vw - 560px)/2)) calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:0;justify-items:center;align-items:center}
-      .bottom-nav button{width:100%;max-width:88px;padding:2px 0}
-      .fab{bottom:calc(77px + env(safe-area-inset-bottom))}
-    </style>
-    <style>
-      :root{--ios-blue:#007aff;--ios-bg:#f2f2f7;--ios-card:#fff;--ios-separator:rgba(60,60,67,.16);--reserve-spend:#ff9500;--reserve-keep:#34c759;--reserve-free:#007aff}
-      body{background:var(--ios-bg);letter-spacing:-.01em}.app-shell{padding:18px 16px 110px}.app-header{padding:5px 4px 12px}.title-row h1{font-size:34px;letter-spacing:-.04em}.eyebrow{color:#8e8e93;font-size:11px;letter-spacing:.08em}.hero-card{background:linear-gradient(145deg,var(--tint),color-mix(in srgb,var(--tint) 62%,#001b4a));border-radius:24px;box-shadow:none;padding:24px}.hero-card>strong{font-size:38px}.period-bar{background:rgba(118,118,128,.12);border-radius:12px}.saving-card,.planning-grid article,.summary-grid article{box-shadow:none;border:0;background:var(--ios-card);border-radius:18px}.saving-card{padding:20px}.planning-grid,.summary-grid{gap:12px}.planning-grid article,.summary-grid article{padding:16px}.bottom-nav{background:rgba(249,249,249,.88);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-color:var(--ios-separator)}.bottom-nav .active{color:var(--tint)}.bottom-nav button{font-size:21px}.fab{background:var(--tint);box-shadow:0 8px 22px color-mix(in srgb,var(--tint) 30%,transparent);border:3px solid rgba(255,255,255,.8)}.filter-button{border:0;background:rgba(118,118,128,.12);border-radius:9px}.transaction{padding:14px 3px;border-color:var(--ios-separator)}.category-icon{background:color-mix(in srgb,var(--tint) 11%,#fff)}.transaction-amount.expense{color:#ff3b30}.primary-button{background:var(--tint);border-radius:13px}.modal{border-radius:22px}.modal input,.modal select{background:#f2f2f7;border:0;border-radius:11px}.modal label{color:#3c3c43}.progress-track i{background:var(--tint)}.text-button{color:var(--tint);text-decoration:none;font-weight:600}.asset-main{background:linear-gradient(145deg,var(--tint),color-mix(in srgb,var(--tint) 62%,#001b4a))}.goal-item{border-color:var(--ios-separator)}
-      body[data-theme="blue"]{--tint:#007aff}body[data-theme="green"]{--tint:#34c759}body[data-theme="purple"]{--tint:#af52de}body[data-theme="orange"]{--tint:#ff9500}
-      .theme-picker{margin:18px 0 8px}.theme-picker p{font-size:12px;font-weight:700;margin:0 0 9px}.theme-options{display:flex;gap:11px}.theme-choice{width:32px;height:32px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(60,60,67,.2);cursor:pointer}.theme-choice.active{box-shadow:0 0 0 3px var(--tint)}.theme-choice[data-theme-choice="blue"]{background:#007aff}.theme-choice[data-theme-choice="green"]{background:#34c759}.theme-choice[data-theme-choice="purple"]{background:#af52de}.theme-choice[data-theme-choice="orange"]{background:#ff9500}
-    </style>
-    <style>html{-webkit-text-size-adjust:100%}.ios-icon{width:22px;height:22px;display:block;stroke-linecap:round;stroke-linejoin:round}.icon-button{position:relative;width:38px;height:38px;display:grid;place-items:center;border-radius:50%}.icon-button.has-badge::after{content:'';position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 2px var(--ios-bg)}.bottom-nav .ios-icon{width:20px;height:20px}.bottom-nav span{font-size:10px;font-weight:500}.modal input,.modal select,input,select,textarea{font-size:16px!important;touch-action:manipulation}</style>
-    <style>
-      .priority-button{border:0;background:rgba(0,122,255,.1);color:var(--tint);border-radius:8px;padding:5px 7px;font-size:10px;font-weight:700;white-space:nowrap}
-      .goal-edit-button{border:0;background:rgba(118,118,128,.12);color:#3c3c43;border-radius:8px;padding:5px 7px;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap}
-      .goal-use-button{border:0;background:color-mix(in srgb,var(--tint) 12%,#fff);color:var(--tint);border-radius:8px;padding:5px 7px;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap}
-      .goal-badges{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 6px}
-      .goal-badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;line-height:1.4}
-      .goal-badge.spend{background:#fff3e0;color:#c76a00}
-      .goal-badge.keep{background:#e8f8ed;color:#1b7f38}
-      .goal-badge.restore{background:#fff0ef;color:#c8332c}
-      .goal-badge.mode{background:#f2f2f7;color:#52525b}
-      .goal-submeta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-      .goal-hint{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--tint) 10%,#fff);font-size:11px;color:#3c3c43}
-      .goal-hint button{border:0;background:var(--tint);color:#fff;border-radius:8px;padding:5px 8px;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap}
-      .backup-status{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#f2f2f7;font-size:11px;line-height:1.5;color:#3c3c43}
-      .backup-status.warn{background:#fff4e5;color:#9a5400}
-      .reserve-hero{margin:16px 0;background:linear-gradient(145deg,var(--tint),color-mix(in srgb,var(--tint) 62%,#001b4a));color:#fff;padding:20px;border-radius:22px}
-      .reserve-hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-      .reserve-hero span{display:block;font-size:11px;color:#dfeaff}
-      .reserve-hero strong{display:block;font-size:24px;margin:4px 0 2px;letter-spacing:-.02em}
-      .reserve-hero small{display:block;font-size:10px;color:#cfe0ff;line-height:1.4}
-      .allocation-card{background:#fff;border-radius:18px;padding:17px;margin:15px 0}
-      .allocation-card h2{font-size:15px}
-      .allocation-bar{display:flex;height:14px;border-radius:999px;overflow:hidden;background:#eef0f4;margin:13px 0 12px;gap:2px}
-      .allocation-bar i{display:block;height:100%;transition:width .3s;min-width:0}
-      .allocation-bar i.seg-spend{background:var(--reserve-spend)}
-      .allocation-bar i.seg-keep{background:var(--reserve-keep)}
-      .allocation-bar i.seg-free{background:var(--tint)}
-      .allocation-legend{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-      .allocation-legend div{background:#f7f7fa;border-radius:12px;padding:10px 9px}
-      .allocation-legend span{display:flex;align-items:center;gap:5px;font-size:10px;color:#6d6d73}
-      .allocation-legend span::before{content:'';width:8px;height:8px;border-radius:50%;flex:none}
-      .allocation-legend .leg-spend span::before{background:var(--reserve-spend)}
-      .allocation-legend .leg-keep span::before{background:var(--reserve-keep)}
-      .allocation-legend .leg-free span::before{background:var(--tint)}
-      .allocation-legend b{display:block;font-size:13px;margin-top:5px;color:#1c1c1e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .allocation-legend small{display:block;font-size:10px;color:#8e8e93;margin-top:2px}
-      .allocation-alert{margin-top:11px;padding:10px 12px;border-radius:12px;background:#fff2f1;color:#c8332c;font-size:11px;line-height:1.5}
-      .reserve-section{background:#fff;border-radius:18px;padding:17px;margin:15px 0}
-      .reserve-section h2{font-size:15px}
-      .reserve-section .section-heading span{font-size:11px;color:#8e8e93;font-weight:600}
-      .reserve-list{display:grid;gap:12px;margin-top:14px}
-      .reserve-item{border-top:1px solid var(--ios-separator);padding-top:12px}
-      .reserve-item:first-child{border-top:0;padding-top:0}
-      .reserve-item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-      .reserve-item-top strong{font-size:14px;display:block}
-      .reserve-item-amount{text-align:right;white-space:nowrap}
-      .reserve-item-amount b{font-size:15px;display:block}
-      .reserve-item-amount small{font-size:10px;color:#8e8e93;display:block}
-      .reserve-item-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
-      .reserve-item-foot>span{font-size:10px;color:#6d8078}
-      .reserve-item .progress-track{margin-top:8px;height:6px}
-      .reserve-item.kind-spend .progress-track i{background:var(--reserve-spend)}
-      .reserve-item.kind-keep .progress-track i{background:var(--reserve-keep)}
-      .asset-trend,.analysis-section,.analysis-overview,.analysis-insight,.analysis-history{background:#fff;border-radius:18px;padding:17px;margin:15px 0}
-      .asset-trend h2,.analysis-section h2,.analysis-history h2{font-size:15px}
-      .asset-trend .section-heading span,.analysis-section .section-heading span{font-size:10px;color:#8e8e93}
-      .analysis-history select{background:#f2f2f7;border:0;border-radius:9px;padding:7px;font-size:11px;color:#3c3c43}
-      .monthly-analysis-list{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:13px}
-      .monthly-analysis-item{border:0;background:#f2f2f7;border-radius:11px;padding:9px 5px;display:grid;gap:4px;text-align:left;font-size:11px;color:#3c3c43}
-      .monthly-analysis-item b{font-size:11px}
-      .monthly-analysis-item.active{background:color-mix(in srgb,var(--tint) 13%,#fff);color:var(--tint)}
-      .negative{color:#ff3b30}
-      .range-control{display:flex;gap:4px;background:#f2f2f7;padding:3px;border-radius:9px;margin:13px 0 4px}
-      .range-control button{flex:1;border:0;background:transparent;padding:6px 2px;border-radius:7px;color:#6d6d73;font-size:10px;font-weight:600}
-      .range-control button.active{background:#fff;color:var(--tint);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-      .asset-trend svg{width:100%;height:140px;overflow:visible;margin:7px 0 1px}
-      .trend-grid{fill:none;stroke:rgba(60,60,67,.12);stroke-width:1}
-      .asset-trend #assetTrendArea{fill:color-mix(in srgb,var(--tint) 13%,transparent)}
-      .asset-trend #assetTrendLine{fill:none;stroke:var(--tint);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-      .trend-labels{display:flex;justify-content:space-between;color:#8e8e93;font-size:10px}
-      .analysis-overview{background:linear-gradient(145deg,var(--tint),color-mix(in srgb,var(--tint) 62%,#001b4a));color:#fff}
-      .analysis-overview span,.analysis-overview small{display:block;color:#dfeaff;font-size:11px}
-      .analysis-overview strong{font-size:31px;display:block;margin:5px 0}
-      .analysis-overview .progress-track{background:rgba(255,255,255,.25);margin-top:12px}
-      .analysis-overview .progress-track i{background:#fff}
-      .analysis-list article{padding:12px 0;border-bottom:1px solid rgba(60,60,67,.12)}
-      .analysis-list article:last-child{border-bottom:0}
-      .analysis-list article div{display:grid;gap:3px}
-      .analysis-list article small{font-size:10px;color:#8e8e93}
-      .analysis-insight{background:color-mix(in srgb,var(--tint) 10%,#fff)}
-      .analysis-insight p:last-child{font-size:13px;line-height:1.6;margin:0}
-      .deficit-prompt{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff2f1;border-radius:17px;padding:15px;margin:15px 0}
-      .deficit-prompt strong,.deficit-prompt span{display:block}
-      .deficit-prompt strong{font-size:13px;color:#c8332c}
-      .deficit-prompt span{font-size:10px;color:#9c514b;margin-top:4px}
-      .deficit-prompt button{border:0;background:#ff3b30;color:#fff;border-radius:10px;padding:9px 10px;font-size:11px;font-weight:700;white-space:nowrap}
-      .budget-guide-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;border:0;background:color-mix(in srgb,var(--tint) 9%,#fff);color:var(--tint);border-radius:11px;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer;margin:8px 0 0}
-      .budget-guide{background:#f7f7fa;border-radius:14px;padding:12px;margin:8px 0 12px}
-      .budget-guide-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:10px}
-      .budget-guide-stat{background:#fff;border-radius:10px;padding:8px 9px;min-width:0}
-      .budget-guide-stat span{display:block;font-size:10px;color:#6d6d73;line-height:1.3}
-      .budget-guide-stat b{display:block;font-size:12px;color:#1c1c1e;margin-top:2px;line-height:1.35;word-break:break-word}
-      .budget-guide-presets-title{font-size:10px;font-weight:700;color:#6d6d73;margin:0 0 6px}
-      .budget-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-      .budget-preset{border:1px solid rgba(60,60,67,.12);background:#fff;border-radius:10px;padding:8px 9px;text-align:left;cursor:pointer;display:grid;gap:2px;min-width:0}
-      .budget-preset:active,.budget-preset.active{border-color:var(--tint);background:color-mix(in srgb,var(--tint) 8%,#fff)}
-      .budget-preset span{font-size:10px;color:#6d6d73;font-weight:600}
-      .budget-preset b{font-size:13px;color:var(--tint)}
-      .budget-preset small{font-size:9px;color:#8e8e93;line-height:1.3}
-      .budget-feedback{display:grid;gap:5px;margin-top:10px}
-      .budget-feedback p{margin:0;padding:7px 9px;border-radius:9px;font-size:11px;line-height:1.45;background:#fff;color:#3c3c43}
-      .budget-feedback p.ok{background:#e8f8ed;color:#1b7f38}
-      .budget-feedback p.warn{background:#fff4e5;color:#9a5400}
-      .budget-feedback p.danger{background:#fff2f1;color:#c8332c}
-      .budget-feedback p.info{background:color-mix(in srgb,var(--tint) 10%,#fff);color:#1c1c1e}
-      .budget-guide-empty{margin:0;font-size:11px;line-height:1.5;color:#6d6d73}
-    </style>
+    <link rel="stylesheet" href="styles.css?v=28" />
     <title>まいにち家計簿</title>
   </head>
-  <body>
+  <body data-view="household">
     <main class="app-shell">
       <header class="app-header">
         <p class="eyebrow">MONEY JOURNAL</p>
-        <div class="title-row"><h1>まいにち家計簿</h1><button class="icon-button" id="settingsButton" aria-label="設定"><svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.1M12 19.1v2.1M21.2 12h-2.1M4.9 12H2.8M18.5 5.5 17 7M7 17l-1.5 1.5M18.5 18.5 17 17M7 7 5.5 5.5"/><circle cx="12" cy="12" r="7"/></svg></button></div>
+        <div class="title-row">
+          <h1>まいにち家計簿</h1>
+          <button class="icon-button" id="settingsButton" aria-label="設定">
+            <svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M12 2.8v2.1M12 19.1v2.1M21.2 12h-2.1M4.9 12H2.8M18.5 5.5 17 7M7 17l-1.5 1.5M18.5 18.5 17 17M7 7 5.5 5.5"/>
+              <circle cx="12" cy="12" r="7"/>
+            </svg>
+          </button>
+        </div>
       </header>
 
       <section class="period-bar" aria-label="表示月">
@@ -182,16 +37,27 @@
       <section class="hero-card" aria-label="今月の収支">
         <p>今月の残高</p>
         <strong id="monthlyBalance">¥0</strong>
-        <div class="income-expense"><span>収入 <b id="monthlyIncome">¥0</b></span><span>支出 <b id="monthlyExpense">¥0</b></span></div>
+        <div class="income-expense">
+          <span>収入 <b id="monthlyIncome">¥0</b></span>
+          <span>支出 <b id="monthlyExpense">¥0</b></span>
+        </div>
       </section>
 
       <section class="planning-grid" aria-label="家計の計画と資産">
-        <article><div class="section-heading"><span id="budgetCardTitle">今月の予算</span><button class="text-button" id="editBudget">設定</button></div><strong id="budgetValue">未設定</strong><small id="budgetNote">支出の上限を決めましょう</small></article>
-        <article><div class="section-heading"><span>現在の資産</span><button class="text-button" id="editAssets">入力</button></div><strong id="assetValue">未入力</strong><small id="assetNote">収支とは別に管理します</small></article>
+        <article>
+          <div class="section-heading"><span id="budgetCardTitle">今月の予算</span><button class="text-button" id="editBudget">設定</button></div>
+          <strong id="budgetValue">未設定</strong>
+          <small id="budgetNote">支出の上限を決めましょう</small>
+        </article>
+        <article>
+          <div class="section-heading"><span>現在の資産</span><button class="text-button" id="editAssets">入力</button></div>
+          <strong id="assetValue">未入力</strong>
+          <small id="assetNote">収支とは別に管理します</small>
+        </article>
       </section>
 
       <section class="saving-card" aria-label="貯金目標">
-        <div class="section-heading"><div><p class="eyebrow">GOALS</p><h2>目標一覧</h2></div><button class="text-button" id="addGoal">追加</button></div>
+        <div class="section-heading"><div><p class="eyebrow">GOALS</p><h2>目標一覧</h2></div><button class="text-button" id="addGoal">＋ 追加</button></div>
         <div id="goalList" class="goal-list"></div>
         <p class="goal-note" id="goalEmpty">目標を追加して、貯め方や優先度に合わせて追いかけましょう。</p>
       </section>
@@ -265,7 +131,7 @@
     </main>
 
     <button class="fab" id="addTransaction" aria-label="明細を追加">＋</button>
-    <nav class="bottom-nav">
+    <nav class="bottom-nav" aria-label="メインナビゲーション">
       <button class="active" data-view="household"><svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-7h6v7"/></svg><span>家計</span></button>
       <button data-view="reserves"><svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M4 10h16M10 10v10"/></svg><span>確保</span></button>
       <button data-view="goals"><svg class="ios-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="m12 4 1.2 2.6L16 7.8l-2.8 1.2L12 12l-1.2-3L8 7.8l2.8-1.2Z"/></svg><span>目標</span></button>
@@ -323,7 +189,22 @@
       <button class="primary-button" value="default">保存する</button>
     </form></dialog>
 
-    <dialog id="settingsDialog"><form method="dialog" class="modal"><div class="modal-header"><h2>データ管理</h2><button class="close" type="button" formnovalidate onclick="this.closest('dialog').close()" aria-label="閉じる">×</button></div><p class="settings-note">データはこの端末のブラウザ内に保存されています。</p><p class="backup-status" id="backupStatus"></p><button class="secondary-button" id="exportButton" type="button">データをバックアップ</button><label class="import-label">バックアップを復元<input id="importInput" type="file" accept="application/json" /></label><button class="danger-button" id="clearData" type="button">すべてのデータを削除</button></form></dialog>
-    <script src="app.js?v=27"></script>
+    <dialog id="settingsDialog"><form method="dialog" class="modal">
+      <div class="modal-header"><h2>設定・データ管理</h2><button class="close" type="button" formnovalidate onclick="this.closest('dialog').close()" aria-label="閉じる">×</button></div>
+      <p class="settings-note">データはこの端末のブラウザ内に保存されています。</p>
+      <div class="theme-picker">
+        <p>外観モード</p>
+        <div class="appearance-options" id="appearanceOptions">
+          <button type="button" data-appearance-choice="auto">自動</button>
+          <button type="button" data-appearance-choice="light">ライト</button>
+          <button type="button" data-appearance-choice="dark">ダーク</button>
+        </div>
+      </div>
+      <p class="backup-status" id="backupStatus"></p>
+      <button class="secondary-button" id="exportButton" type="button">データをバックアップ</button>
+      <label class="import-label">バックアップを復元<input id="importInput" type="file" accept="application/json" /></label>
+      <button class="danger-button" id="clearData" type="button">すべてのデータを削除</button>
+    </form></dialog>
+    <script src="app.js?v=28"></script>
   </body>
 </html>

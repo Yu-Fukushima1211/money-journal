@@ -26,6 +26,7 @@ function initialData() {
     assets: { total: 0, asOf: '', startDate: '' },
     categories: { expense: [], income: [] },
     theme: 'blue',
+    appearance: 'auto',
     lastBackupAt: 0
   };
 }
@@ -85,6 +86,7 @@ function normalizeData(saved) {
       income: Array.isArray(saved.categories?.income) ? saved.categories.income : []
     },
     theme: saved.theme || initial.theme,
+    appearance: ['auto', 'light', 'dark'].includes(saved.appearance) ? saved.appearance : 'auto',
     lastBackupAt: Number(saved.lastBackupAt) || 0
   };
 }
@@ -101,9 +103,28 @@ let data = load();
 
 function persist() { localStorage.setItem(storeKey, JSON.stringify(data)); }
 
+const colorSchemeQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+function resolvedAppearance() {
+  const pref = data.appearance || 'auto';
+  if (pref === 'light' || pref === 'dark') return pref;
+  return colorSchemeQuery?.matches ? 'dark' : 'light';
+}
+
 function applyTheme() {
   document.body.dataset.theme = data.theme || 'blue';
+  const resolved = resolvedAppearance();
+  document.body.dataset.appearance = resolved;
+  const meta = $('themeColorMeta');
+  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0c0e13' : '#eef1f6');
   document.querySelectorAll('.theme-choice').forEach(b => b.classList.toggle('active', b.dataset.themeChoice === document.body.dataset.theme));
+  document.querySelectorAll('[data-appearance-choice]').forEach(b => b.classList.toggle('active', b.dataset.appearanceChoice === (data.appearance || 'auto')));
+}
+
+if (colorSchemeQuery) {
+  colorSchemeQuery.addEventListener?.('change', () => {
+    if ((data.appearance || 'auto') === 'auto') applyTheme();
+  });
 }
 
 const themePicker = document.createElement('div');
@@ -117,6 +138,13 @@ themePicker.onclick = e => {
   persist();
   applyTheme();
 };
+$('appearanceOptions')?.addEventListener('click', e => {
+  const choice = e.target.closest('[data-appearance-choice]');
+  if (!choice) return;
+  data.appearance = choice.dataset.appearanceChoice;
+  persist();
+  applyTheme();
+});
 applyTheme();
 
 document.querySelectorAll('.close').forEach(button => button.onclick = () => button.closest('dialog').close());
@@ -719,14 +747,27 @@ function render() {
 
   const visible = filter === 'all' ? list : list.filter(t => t.type === filter);
   const container = $('transactionList');
-  container.innerHTML = visible
-    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)
-    .map(t => {
+  const sortedVisible = [...visible].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const grouped = new Map();
+  sortedVisible.forEach(t => {
+    const key = t.date || '';
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(t);
+  });
+  container.innerHTML = [...grouped.entries()].map(([dateKey, items]) => {
+    const d = new Date(dateKey + 'T00:00:00');
+    const dateLabel = Number.isNaN(d.getTime())
+      ? dateKey
+      : d.toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric', weekday: 'short' });
+    const dayNet = netOf(items);
+    const dayNetLabel = dayNet === 0 ? '±¥0' : `${dayNet > 0 ? '+' : '−'}${yen(Math.abs(dayNet))}`;
+    const rows = items.map(t => {
       const linkedGoal = t.goalId ? data.goals.find(g => g.id === t.goalId) : null;
       const goalTag = linkedGoal ? ` · ${escapeHtml(linkedGoal.name)}${t.goalAction === 'partial' ? 'から一部使用' : ''}` : '';
-      return `<article class="transaction" data-id="${t.id}"><span class="category-icon">${iconFor(t.category)}</span><div class="transaction-info"><strong>${escapeHtml(t.memo) || escapeHtml(t.category)}</strong><span>${escapeHtml(t.category)} · ${new Date(t.date + 'T00:00:00').toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}${goalTag}</span></div><span class="transaction-amount ${t.type}">${t.type === 'income' ? '+' : '−'}${yen(t.amount)}</span></article>`;
-    })
-    .join('');
+      return `<article class="transaction" data-id="${t.id}"><span class="category-icon">${iconFor(t.category)}</span><div class="transaction-info"><strong>${escapeHtml(t.memo) || escapeHtml(t.category)}</strong><span>${escapeHtml(t.category)}${goalTag}</span></div><span class="transaction-amount ${t.type}">${t.type === 'income' ? '+' : '−'}${yen(t.amount)}</span></article>`;
+    }).join('');
+    return `<div class="tx-group"><div class="tx-group-header"><span>${escapeHtml(dateLabel)}</span><span>${dayNetLabel}</span></div><div class="tx-group-card">${rows}</div></div>`;
+  }).join('');
   $('emptyState').hidden = visible.length > 0;
   $('filterButton').textContent = (filter === 'all' ? 'すべて' : filter === 'income' ? '収入' : '支出') + ' ▾';
 }
@@ -1491,7 +1532,8 @@ $('importInput').onchange = e => {
 $('clearData').onclick = () => {
   if (confirm('すべての明細・目標・設定を削除しますか？この操作は元に戻せません。')) {
     const theme = data.theme;
-    data = { ...initialData(), theme };
+    const appearance = data.appearance;
+    data = { ...initialData(), theme, appearance };
     persist();
     $('settingsDialog').close();
     render();
