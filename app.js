@@ -539,10 +539,6 @@ function renderAssets() {
   const { spendTotal, keepTotal, totalReserved } = reserveSummary();
   $('assetCurrentValue').textContent = stats ? yen(stats.current) : '未設定';
   $('assetCurrentNote').textContent = stats ? `${stats.a.asOf.replaceAll('-', '/')}時点の実残高を基準にしています` : '最初に現在の資産を入力してください';
-  $('assetOpeningValue').textContent = stats ? yen(stats.opening) : '—';
-  $('assetOpeningNote').textContent = stats ? `${stats.a.startDate.replaceAll('-', '/')}時点（自動計算）` : '開始日を設定すると計算されます';
-  $('assetChangeValue').textContent = stats ? `${stats.change >= 0 ? '+' : ''}${yen(stats.change)}` : '—';
-  $('assetChangeNote').textContent = stats ? '開始日から基準日までの収入 − 支出' : '収入 − 支出';
   $('assetSpendReservedValue').textContent = yen(spendTotal);
   $('assetNetValue').textContent = stats ? yen(stats.current - spendTotal) : '—';
   $('assetKeepReservedValue').textContent = yen(keepTotal);

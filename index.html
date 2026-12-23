@@ -8,7 +8,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon.svg" />
-    <link rel="stylesheet" href="styles.css?v=26" />
+    <link rel="stylesheet" href="styles.css?v=27" />
     <style>.planning-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:15px 0}.planning-grid article{background:#fff;border:1px solid #e9e9e3;border-radius:17px;padding:15px}.planning-grid .section-heading{align-items:start}.planning-grid span,.planning-grid small{font-size:10px;color:#6d8078;display:block}.planning-grid strong{font-size:15px;display:block;margin:7px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.planning-grid small{line-height:1.35}.goal-list{display:grid;gap:12px;margin-top:15px}.goal-item{border-top:1px solid #e9e9e3;padding-top:12px}.goal-item>div:first-child{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.goal-item strong{font-size:13px}.goal-item span,.goal-item b small{font-size:10px;color:#6d8078;font-weight:400}.goal-item b{font-size:13px;white-space:nowrap}.goal-item .progress-track{margin-top:9px;height:7px}</style>
     <style>
       [hidden]{display:none!important}
@@ -255,8 +255,6 @@
         <div class="asset-main"><span>現在の資産</span><strong id="assetCurrentValue">未設定</strong><small id="assetCurrentNote">最初に現在の資産を入力してください</small></div>
         <section class="asset-trend"><div class="section-heading"><h2>資産の推移</h2><span id="assetTrendPeriod">—</span></div><div class="range-control" id="assetRangeControl"><button data-range="7">1週</button><button data-range="30">1か月</button><button data-range="90">3か月</button><button data-range="365">1年</button><button class="active" data-range="all">すべて</button></div><svg viewBox="0 0 320 130" preserveAspectRatio="none" aria-label="資産推移グラフ"><path class="trend-grid" d="M0 25H320M0 65H320M0 105H320"/><path id="assetTrendArea"/><path id="assetTrendLine"/></svg><div class="trend-labels"><span id="assetTrendStart">—</span><span id="assetTrendMiddle">—</span><span id="assetTrendEnd">—</span></div></section>
         <div class="summary-grid">
-          <article><span>管理開始時の資産</span><strong id="assetOpeningValue">—</strong><small id="assetOpeningNote">開始日を設定すると計算されます</small></article>
-          <article><span>開始からの純増減</span><strong id="assetChangeValue">—</strong><small id="assetChangeNote">収入 − 支出</small></article>
           <article><span>使うために確保</span><strong id="assetSpendReservedValue">—</strong><small>学費・購入など予定支出分</small></article>
           <article><span>実質残る資産</span><strong id="assetNetValue">—</strong><small>現在資産 − 使うために確保</small></article>
           <article><span>手元に残す貯金</span><strong id="assetKeepReservedValue">—</strong><small>残す目標の確保合計</small></article>
@@ -326,6 +324,6 @@
     </form></dialog>
 
     <dialog id="settingsDialog"><form method="dialog" class="modal"><div class="modal-header"><h2>データ管理</h2><button class="close" type="button" formnovalidate onclick="this.closest('dialog').close()" aria-label="閉じる">×</button></div><p class="settings-note">データはこの端末のブラウザ内に保存されています。</p><p class="backup-status" id="backupStatus"></p><button class="secondary-button" id="exportButton" type="button">データをバックアップ</button><label class="import-label">バックアップを復元<input id="importInput" type="file" accept="application/json" /></label><button class="danger-button" id="clearData" type="button">すべてのデータを削除</button></form></dialog>
-    <script src="app.js?v=26"></script>
+    <script src="app.js?v=27"></script>
   </body>
 </html>
