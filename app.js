@@ -1788,8 +1788,44 @@ $('clearData').onclick = () => {
   }
 };
 
+$('refreshAppButton')?.addEventListener('click', async () => {
+  const btn = $('refreshAppButton');
+  if (btn) btn.textContent = '最新版を確認中...';
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.update().catch(() => {})));
+    }
+  } finally {
+    const url = new URL(window.location.href);
+    url.searchParams.set('_r', String(Date.now()));
+    window.location.replace(url.toString());
+  }
+});
+
 $('analyticsButton')?.addEventListener('click', () => setView('analysis'));
 document.querySelectorAll('.bottom-nav button').forEach(button => button.onclick = () => setView(button.dataset.view));
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+
+if ('serviceWorker' in navigator) {
+  let reloadingForSw = false;
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloadingForSw) {
+      reloadingForSw = true;
+      window.location.reload();
+    }
+  });
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update().catch(() => {});
+    });
+  }).catch(() => {});
+}
+
 $('monthInput').value = monthValue();
 render();

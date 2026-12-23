@@ -333,7 +333,7 @@ select {
   pointer-events: none;
 }
 
-/* Frosted Glass Hero Cards (Light & Gray Liquid Glass) */
+/* Tinted Frosted Glass Hero Cards (Accent Colored Translucent Glass) */
 .hero-card,
 .reserve-hero,
 .asset-main,
@@ -341,25 +341,41 @@ select {
   position: relative;
   overflow: hidden;
   border-radius: var(--radius-xl);
-  color: var(--ink);
-  background: var(--glass-hero-bg);
-  backdrop-filter: blur(26px) saturate(165%);
-  -webkit-backdrop-filter: blur(26px) saturate(165%);
-  border: 1px solid var(--border-glass);
+  color: #fff;
+  background:
+    linear-gradient(
+      148deg,
+      rgba(var(--tint-rgb), 0.78) 0%,
+      rgba(var(--tint-rgb), 0.64) 48%,
+      color-mix(in srgb, var(--tint) 62%, rgba(9, 20, 46, 0.86)) 100%
+    );
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.34);
   box-shadow:
-    var(--shadow-hero),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.06);
+    0 4px 12px -2px rgba(var(--tint-rgb), 0.24),
+    0 18px 36px -12px rgba(var(--tint-rgb), 0.42),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.46),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16);
 }
 
 body[data-appearance="dark"] .hero-card,
 body[data-appearance="dark"] .reserve-hero,
 body[data-appearance="dark"] .asset-main,
 body[data-appearance="dark"] .analysis-overview {
+  background:
+    linear-gradient(
+      148deg,
+      rgba(var(--tint-rgb), 0.66) 0%,
+      rgba(var(--tint-rgb), 0.48) 50%,
+      color-mix(in srgb, var(--tint) 42%, rgba(8, 13, 28, 0.88)) 100%
+    );
+  border-color: rgba(255, 255, 255, 0.22);
   box-shadow:
-    var(--shadow-hero),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+    0 4px 14px -2px rgba(0, 0, 0, 0.5),
+    0 20px 40px -14px rgba(var(--tint-rgb), 0.38),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
 }
 
 .hero-card::before,
@@ -370,8 +386,8 @@ body[data-appearance="dark"] .analysis-overview {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(85% 95% at 10% -10%, rgba(255, 255, 255, 0.65) 0%, transparent 58%),
-    radial-gradient(65% 85% at 92% 108%, rgba(var(--tint-rgb), 0.14) 0%, transparent 62%);
+    radial-gradient(95% 85% at 10% -12%, rgba(255, 255, 255, 0.38) 0%, transparent 56%),
+    linear-gradient(125deg, rgba(255, 255, 255, 0.16) 0%, transparent 42%, rgba(255, 255, 255, 0.06) 100%);
   pointer-events: none;
 }
 
@@ -380,8 +396,8 @@ body[data-appearance="dark"] .reserve-hero::before,
 body[data-appearance="dark"] .asset-main::before,
 body[data-appearance="dark"] .analysis-overview::before {
   background:
-    radial-gradient(85% 95% at 10% -10%, rgba(255, 255, 255, 0.14) 0%, transparent 58%),
-    radial-gradient(65% 85% at 92% 108%, rgba(var(--tint-rgb), 0.2) 0%, transparent 62%);
+    radial-gradient(95% 85% at 10% -12%, rgba(255, 255, 255, 0.24) 0%, transparent 56%),
+    linear-gradient(125deg, rgba(255, 255, 255, 0.12) 0%, transparent 44%, rgba(255, 255, 255, 0.04) 100%);
 }
 
 .hero-card > *,
@@ -401,7 +417,7 @@ body[data-appearance="dark"] .analysis-overview::before {
   font-weight: 700;
   letter-spacing: 0.03em;
   margin: 0;
-  color: var(--ink-secondary);
+  color: rgba(255, 255, 255, 0.84);
 }
 
 .hero-card > strong {
@@ -410,7 +426,8 @@ body[data-appearance="dark"] .analysis-overview::before {
   font-weight: 800;
   letter-spacing: -0.03em;
   margin: 4px 0 16px;
-  color: var(--ink);
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.14);
 }
 
 .hero-metrics {
@@ -423,21 +440,24 @@ body[data-appearance="dark"] .analysis-overview::before {
   display: flex;
   align-items: center;
   gap: 9px;
-  background: var(--glass-chip-bg);
-  border: 1px solid var(--border-glass);
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow:
-    0 2px 8px -2px rgba(15, 23, 42, 0.07),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    0 2px 8px -2px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
   border-radius: 15px;
   padding: 9px 11px;
   min-width: 0;
 }
 
 body[data-appearance="dark"] .hero-metric {
-  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.18);
   box-shadow:
-    0 2px 10px -2px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    0 2px 10px -2px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .hero-metric-icon {
@@ -447,9 +467,9 @@ body[data-appearance="dark"] .hero-metric {
   display: grid;
   place-items: center;
   flex: none;
-  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-bottom) 100%);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), var(--highlight-top);
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .hero-metric-icon svg {
@@ -458,11 +478,11 @@ body[data-appearance="dark"] .hero-metric {
 }
 
 .hero-metric-icon.up {
-  color: var(--income);
+  color: #bbf7d0;
 }
 
 .hero-metric-icon.down {
-  color: var(--expense);
+  color: #fecaca;
 }
 
 .hero-metric div {
@@ -473,7 +493,7 @@ body[data-appearance="dark"] .hero-metric {
   display: block;
   font-size: 10px;
   font-weight: 600;
-  color: var(--ink-muted);
+  color: rgba(255, 255, 255, 0.8);
   line-height: 1.2;
 }
 
@@ -481,7 +501,7 @@ body[data-appearance="dark"] .hero-metric {
   display: block;
   font-size: 14px;
   font-weight: 700;
-  color: var(--ink);
+  color: #fff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1056,7 +1076,7 @@ body[data-view="assets"] .transactions-section {
 }
 
 .reserve-hero-col.divider {
-  border-left: 1px solid var(--separator);
+  border-left: 1px solid rgba(255, 255, 255, 0.24);
   padding-left: 14px;
 }
 
@@ -1064,7 +1084,7 @@ body[data-view="assets"] .transactions-section {
   display: block;
   font-size: 11px;
   font-weight: 700;
-  color: var(--ink-secondary);
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .reserve-hero strong {
@@ -1073,7 +1093,8 @@ body[data-view="assets"] .transactions-section {
   font-weight: 800;
   margin: 4px 0 3px;
   letter-spacing: -0.025em;
-  color: var(--ink);
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1082,7 +1103,7 @@ body[data-view="assets"] .transactions-section {
 .reserve-hero small {
   display: block;
   font-size: 10px;
-  color: var(--ink-muted);
+  color: rgba(255, 255, 255, 0.76);
   line-height: 1.4;
 }
 
@@ -1443,7 +1464,7 @@ body[data-appearance="dark"] .allocation-legend div {
 .analysis-overview span,
 .analysis-overview small {
   display: block;
-  color: var(--ink-secondary);
+  color: rgba(255, 255, 255, 0.84);
   font-size: 11px;
   font-weight: 600;
 }
@@ -1453,10 +1474,12 @@ body[data-appearance="dark"] .allocation-legend div {
   display: inline-block !important;
   font-size: 10px !important;
   font-weight: 700 !important;
-  color: var(--ink-secondary) !important;
-  background: var(--glass-chip-bg);
-  border: 1px solid var(--border-glass);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.34);
   padding: 3px 9px;
   border-radius: 999px;
   white-space: nowrap;
@@ -1464,9 +1487,9 @@ body[data-appearance="dark"] .allocation-legend div {
 
 body[data-appearance="dark"] .compare-pill,
 body[data-appearance="dark"] .delta-pill {
-  color: var(--ink) !important;
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .analysis-overview strong {
@@ -1475,11 +1498,18 @@ body[data-appearance="dark"] .delta-pill {
   display: block;
   margin: 5px 0 4px;
   letter-spacing: -0.025em;
-  color: var(--ink);
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
 }
 
 .analysis-overview .progress-track {
+  background: rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
   margin-top: 12px;
+}
+
+.analysis-overview .progress-track i {
+  background: #fff;
 }
 
 .analysis-section .section-heading span,
@@ -1727,11 +1757,11 @@ body[data-appearance="dark"] .delta-pill {
   display: block;
   font-size: 11px;
   font-weight: 600;
-  color: var(--ink-secondary);
+  color: rgba(255, 255, 255, 0.84);
 }
 
 .asset-main small {
-  color: var(--ink-muted);
+  color: rgba(255, 255, 255, 0.76);
   font-weight: 500;
 }
 
@@ -1741,7 +1771,8 @@ body[data-appearance="dark"] .delta-pill {
   font-weight: 800;
   margin: 5px 0 4px;
   letter-spacing: -0.025em;
-  color: var(--ink);
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
 }
 
 .range-control {
